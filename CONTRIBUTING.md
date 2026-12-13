@@ -1,0 +1,3 @@
+# Contributing
+
+During the beta, prioritize reproducible bugs, compatibility and documentation. Before substantial refactors or new features, discuss the intended change in an issue. Work from the current `main` branch, make a focused branch, and include relevant Windows test results in your pull request. Never commit personal settings, portals, logs, backups or compiled executables. Preserve the existing rendering/input architecture and user data formats unless a justified change is agreed. Follow the [test plan](docs/TEST-PLAN.md). Contributions must be compatible with the GNU GPL version 3 (see [LICENSE](LICENSE)); submit only code and assets that you have the right to redistribute under the applicable terms.

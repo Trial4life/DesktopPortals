@@ -1,0 +1,34 @@
+# Architecture
+
+DesktopPortals is a local, AutoHotkey v2 x64 application. The Windows Shell resolves and launches items; the app does not replace or inject into Explorer. Keep native integration separate from filesystem, rendering, configuration and UI responsibilities.
+
+| Module | Responsibility |
+| --- | --- |
+| `DesktopPortals.ahk`, `src/Core/AppInfo.ahk` | Entry point, includes, x64 guard, application version |
+| `src/Core/Application.ahk` | Lifecycle, state, portal cache, timers, transitions, input and rebuild |
+| `src/Services/PortalRepository.ahk`, `PortalArchive.ahk` | Portal folders, shortcut editing/order, safe archive import/export |
+| `src/Services/SettingsStore.ahk`, `ContrastPolicy.ahk` | INI schema 20, defaults/migration, palette and contrast |
+| `src/Services/MonitorIdentity.ahk` | Preferred device interface, resolution, topology and display descriptions |
+| `src/Services/HotkeyManager.ahk`, `StartupShortcut.ahk`, `IconProvider.ahk` | Global key registration, per-user Startup link, Shell icons |
+| `src/Platform/DesktopLayer.ahk`, `RevealGesture.ahk` | Desktop/overlay z-order, reveal state |
+| `src/Platform/ShellDropData.ahk`, `ShellDropTarget.ahk` | Native OLE data and drop target |
+| `src/Platform/LayeredCanvas.ahk`, `DirectWriteText.ahk` | Layered foregrounds and text |
+| `src/Platform/CompositionBackdrop.ahk`, `AcrylicBackdrop.ahk` | Shared material and explicit Legacy recovery |
+| `src/UI/ToolbarView.ahk`, `PortalView.ahk`, `PortalLayout.ahk`, `ItemDragPreview.ahk` | Geometry, rendering, animation and drag preview |
+| `src/UI/SettingsView.ahk`, `src/UI/Settings/` | Draft state, six pages, navigation, layout, scrolling and lifecycle |
+
+## Material and input
+
+Acrylic is opt-in. Composition uses a persistent HostBackdrop and shared tint on a monitor-sized HWND clipped to the union of visible geometry using SetWindowRgn. Two original layered foreground HWNDs retain text, icons, hover, OLE and input. Geometry uses pixel-center scanlines. Do not remove the region: visually transparent areas otherwise risk intercepting cross-process mouse input. No custom shadow renderer is included. Failure falls back to ordinary translucency; Legacy is explicit. Tint and panel opacity are distinct: `T = b + (100-b)*(p/100)^2`, with base defaults 38 Dark / 36 Light; -1 is the automatic setting. DirectWrite and icon opacity remain independent of tint.
+
+## Lifecycle and displays
+
+Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel. Retain the full portal-opening animation on switches; do not inherit panel height to skip transitions. The two-second watcher resolves monitor topology and waits for two stable snapshots; rebuild defers during sensitive interactions. `Layout.MonitorDeviceId` is the preferred Windows interface, not a serial number. `MonitorIndex` is a compatibility fallback, not the physical identity. Missing preferred monitors must not overwrite the saved preference.
+
+## Settings and persistence
+
+Settings uses a fixed logical width and vertical resizing, capped to the primary work area, 880/1080 of screen height and content height. Native controls and hidden-page presentation prevent repaint artifacts. The scrollbar is shown only when required. Settings draft changes are transactional except explicit filesystem actions. Keep schema 20 and optional `Appearance.AcrylicTint` and `Layout.MonitorDeviceId` backward-compatible. Orders are stored in `.desktopportals-order.txt` at portal root/category level. Preserve dot-prefixed resource folders and actual shortcut targets on archive operations.
+
+## Development guidelines
+
+Keep fixes small and scoped. Preserve user data; verify ownership/lifecycle of HWNDs, timers, COM/GDI handles and callbacks, including failure paths. Run targeted tests plus the acceptance matrix on real Windows before claiming visual/input fixes. Do not treat successful HRESULTs or static geometry checks as evidence of actual rendering. Avoid introducing global hooks or new dependencies without a concrete need.

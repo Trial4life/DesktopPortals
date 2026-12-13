@@ -1,0 +1,21 @@
+/Portals/
+/config/settings.ini
+/config/settings.ini.*
+/logs/
+/dist/
+*.exe
+*.lnk
+*.url
+*.tmp
+
+# Private development and generated packages
+/private/
+/DevelopmentArchive/
+/backups/
+*.log
+*.zip
+*.7z
+*.bak
+DesktopPortals-Handoff*.md
+.env
+.env.*

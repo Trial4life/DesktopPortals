@@ -1,0 +1,1 @@
+Navigation assets: original SVG line drawings inspired by the six symbols in the Settings mockup. BMP masters (3x) include the icon, rounded background and selected accent. At runtime each state is rendered to a DPI-sized 24-bit bitmap with native Segoe UI text, then assigned to a borderless picture control. No external icon font, SVG runtime or WM_DRAWITEM is required.

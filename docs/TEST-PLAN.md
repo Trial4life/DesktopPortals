@@ -1,0 +1,64 @@
+# Beta acceptance plan
+
+This is a test procedure, not a statement that all tests have passed. The baseline was accepted by its maintainer on a local Windows configuration (AHK 2.0.31 x64, Windows build 26300 in lab logs). The authoring environment cannot execute Windows/AHK GUI tests. Record results with the exact source tag/commit, Windows build, runtime, monitors, scaling, and GPU. Use a disposable working directory and trusted test shortcuts; never point tests at a real portal archive. Exit the normal launcher first to avoid hotkey and window conflicts.
+
+## Automated and interactive scripts
+
+Run the following separately from the repository root with AutoHotkey v2 x64. Many scripts use message boxes and native GUI/COM objects; a headless CI success is not a substitute for interactive Windows validation. Read each script before execution and record failures; do not assume automation is unattended.
+
+- `tests/AcrylicTests.ahk`
+- `tests/CompositionTests.ahk`
+- `tests/ConfigurationTests.ahk`
+- `tests/CustomIconTests.ahk`
+- `tests/DirectWriteTests.ahk`
+- `tests/HotkeyTests.ahk`
+- `tests/InteractionTests.ahk`
+- `tests/ItemDragTests.ahk`
+- `tests/MonitorIdentityTests.ahk`
+- `tests/PortalArchiveTests.ahk`
+- `tests/PortalOrderTests.ahk`
+- `tests/PortalTransferTests.ahk`
+- `tests/RendererTests.ahk`
+- `tests/RepositoryTests.ahk`
+- `tests/RevealTests.ahk`
+- `tests/SettingsLayoutTests.ahk`
+- `tests/ShellDropTests.ahk`
+- `tests/StartupShortcutTests.ahk`
+- `tests/StartupTests.ahk`
+
+## Manual acceptance gates
+
+| Area | Check |
+| --- | --- |
+| Clean launch | Empty writable folder, first portal creation, tray icon; no parse/runtime dialog. Verify assets and restart. |
+| Desktop state | Normal windows occlude the bar, explicit overlay raises it; Esc/outside click/launch demotes. Win+D/taskbar Show Desktop, Win+M, Alt+Tab and repeat reveal without hotkey. |
+| Visibility | Attached/floating, hover/click/hotkey-only reveal, idle/after-launch hide, pin, hold-to-reveal, reverse/repeated transitions. |
+| Portal switches | Small→large, large→small, equal height, cold and cached openings; animation must run fully. Watch for intermittent Acrylic brightness flicker, do not disable animation to hide it. |
+| Acrylic | OFF/ON, theme/custom colors, panel opacity and base tint 0/38/50/100, reset, no shadow/seam, anchored top corners, floating corners. Verify actual blur over text/photo and contrast. Test fallback and Legacy separately. |
+| Click-through | In a separate process click/select text/scroll in empty areas and closed-panel area. Verify foreground click, hover, and OLE still work; no full-monitor invisible blocker. |
+| Layout | Grid/List, vertical/horizontal, incomplete rows, pagination, radius extremes, larger panels and screen bounds. |
+| Settings | Primary display, 1366x768 and 1080p at 100%, 125/150% when available, 4K content cap. Vertical-only resize, six pages, native scrollbar only when needed, smooth repaint, labels/controls alignment. Repeat open/close; Save/Cancel and failed init cleanup. |
+| Displays | Two displays, preferred unplug/replug at runtime and across restart, numbering changes, unrelated Save while offline, friendly labels, fallback; monitor change during drag deferred. |
+| Input | Default and custom hotkeys, duplicate/invalid rollback, Win chords and Win tap, Start masking/recovery, LWin/RWin hold, other AHK scripts. |
+| Files | Create/rename/delete test portals with confirmation, Explorer/OLE drop, reordering and cross-portal move, icon override, broken links, duplicate names, no source modification on external drop. |
+| Persistence | Save/cancel, restart, schema migration, settings export/import, portal backup/merge and no overwrite; invalid/unsafe archives fail safely. |
+| Startup | Enable/disable Startup link, reboot/login, exit, clean uninstall. Test compiled build independently if distributed. |
+| Compatibility | Different Windows 11 builds/GPU/drivers, mixed DPI, scaling, virtual desktops, Explorer restart, high-refresh and 4K. Record untested combinations. |
+| Resource use | Repeated open/close, portal switches, rebuilds and display changes; monitor handles, memory, CPU and animation quality over time. |
+
+## Release record
+
+Keep an actual record of pass/fail/not tested. For beta, known non-blocking issues may be documented; startup crashes, data loss, mouse blocking, broken persistence or repeatable significant regressions should block publication. Run source and any compiled distribution from a clean extracted package. Publish only tested artifacts from the same commit as the release tag.
+
+## Targeted regression checks before beta.1 publication
+
+The initial staging package was tested by the maintainer: 15 of 19 scripts passed; four reported failures or warnings. The revised tests below still require Windows execution. The application source is unchanged.
+
+| Test | Revised coverage |
+| --- | --- |
+| InteractionTests | Overlay stays topmost during launch-hide reverse slide; panel then toolbar hide, with pin recovery. |
+| AcrylicTests | Legacy rounded-region crop matches the native full silhouette, while square crop retains exact half-open pixel boundaries. Composition geometry remains separately covered by CompositionTests. |
+| RendererTests | Explicit ContrastPolicy include; original rendering and geometry assertions unchanged. |
+| ShellDropTests | Resolve a real virtual item with the Known Folder API, then the shell alias if needed. If AppsFolder is unavailable, use ComputerFolder and explicitly report the AppsFolder case as SKIP; do not skip link creation or import assertions. |
+
+Run the four revised scripts with no recovery flags and the normal launcher exited. Record PASS/FAIL/SKIP, including the complete ShellDropTests message and HRESULT if applicable. A conditional SKIP is not evidence that the skipped namespace works. Repeat all 19 scripts against the final release candidate if practical, and perform an interactive Shell drop from the Start menu/Explorer where supported.

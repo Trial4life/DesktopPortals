@@ -1,0 +1,30 @@
+﻿class ConfigurationPage {
+    static Build(view,gui) {
+        L := SettingsDialogLayout
+        L.Section(gui,0,16,480,192,"Settings backup")
+        view.exportSettingsButton := gui.AddButton(L.At(1,14,42,134,30), "Export settings…")
+        view.exportSettingsButton.OnEvent("Click",(*)=>view.ExportSettings())
+        gui.AddText(L.At(1,164,40,300,44), "Save the current settings, including unsaved edits, to an INI file.")
+        view.importSettingsButton := gui.AddButton(L.At(1,14,98,134,30), "Import settings…")
+        view.importSettingsButton.OnEvent("Click",(*)=>view.ImportSettings())
+        gui.AddText(L.At(1,164,96,300,44), "Load settings from a DesktopPortals INI file. Review them before saving.")
+        gui.AddText(L.At(1,14,148,450,34), "Settings backups exclude portal files and Windows startup registration.")
+        L.Section(gui,0,220,480,192,"Portal backup")
+        view.exportPortalsButton := gui.AddButton(L.At(1,14,246,134,30), "Export Portals…")
+        view.exportPortalsButton.OnEvent("Click",(*)=>view.ExportPortals())
+        gui.AddText(L.At(1,164,244,300,44), "Back up portal folders, shortcuts, custom icons and order to a ZIP file.")
+        view.importPortalsButton := gui.AddButton(L.At(1,14,302,134,30), "Import Portals…")
+        view.importPortalsButton.OnEvent("Click",(*)=>view.ImportPortals())
+        gui.AddText(L.At(1,164,300,300,44), "Merge portal folders, icons and saved order. Existing files are never overwritten.")
+        gui.AddText(L.At(1,14,352,450,44), "Shortcut targets may not exist on another PC. Only import trusted backups. Portal imports take effect immediately.")
+        L.Section(gui,0,424,480,112,"Defaults")
+        view.resetSettingsButton := gui.AddButton(L.At(1,14,452,134,30), "Reset to defaults")
+        view.resetSettingsButton.OnEvent("Click",(*)=>view.ResetSettings())
+        gui.AddText(L.At(1,164,450,300,68), "Restore factory settings, including hotkeys and alphabetical order. Existing portal folders and files are preserved.")
+        gui.AddText(L.At(1,14,548,450,36), "Import settings and Reset change only the fields in this window. Save applies them; Cancel discards them.")
+        L.Section(gui,0,606,480,64,"Startup")
+        view.startupShortcut := StartupShortcut(A_Startup,A_ScriptFullPath,A_ScriptDir,A_IsCompiled?"":A_AhkPath)
+        view.startWithWindows := gui.AddCheckbox(L.At(1,14,642,450,20), "Start with Windows")
+        view.startWithWindows.Value := view.startupShortcut.IsEnabled()
+    }
+}
