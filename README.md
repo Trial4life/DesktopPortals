@@ -1,60 +1,59 @@
 # DesktopPortals
 
-**Your desktop, organized.**
+DesktopPortals is a desktop launcher for Windows, written in AutoHotkey v2. It groups shortcuts into expandable categories (portals) on a configurable toolbar. Categories and their contents are stored in regular folders on disk.
 
-A lightweight, filesystem-driven desktop launcher for Windows, written in AutoHotkey v2. Organize shortcuts into expandable portals, accessible from a customizable desktop toolbar.
+The first public beta, v0.3.0-beta.1, targets Windows 11 x64. It has been tested locally, but compatibility with other Windows builds, GPUs and display configurations still needs wider testing.
 
-> **Public beta:** v0.3.0-beta.1 is the first public release. The application has been developed and tested locally; broader Windows, GPU and display-configuration testing is still needed. Back up your data and report reproducible issues.
+## Download
 
-![DesktopPortals — Acrylic list portal](docs/screenshots/acrylic-list.png)
+| Package | Requirements | Start with |
+| --- | --- | --- |
+| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/DesktopPortals-v0.3.0-beta.1-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
+| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/DesktopPortals-v0.3.0-beta.1-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
 
-[**Download the public beta**](../../releases) · [Watch the animated demo](docs/screenshots/drag-and-drop.webp)
+[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v0.3.0-beta.1) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
+
+The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. The AHK package contains readable scripts and uses the separately installed AutoHotkey interpreter. Verify the downloads if needed; do not disable system protections.
+
+![DesktopPortals demo: opening and switching portals, drag and drop](docs/screenshots/drag-and-drop.webp)
 
 <details>
-<summary>Grid view, settings and animated demo</summary>
+<summary>Additional screenshots: list view, grid view and settings</summary>
 
-![Grid portal](docs/screenshots/acrylic-grid.png)
+![DesktopPortals with Acrylic enabled, list view](docs/screenshots/acrylic-list.png)
+
+![Grid view](docs/screenshots/acrylic-grid.png)
 
 <img src="docs/screenshots/settings.png" alt="Appearance settings" width="500">
-
-![Opening, switching and drag and drop](docs/screenshots/drag-and-drop.webp)
 
 </details>
 
 ## Features
 
-- Desktop toolbar with expandable categories, grid and list layouts, pagination and configurable dimensions.
-- Native Shell icons, custom ICO overrides, DirectWrite text and animated panels.
-- Optional experimental Acrylic using a continuous, shadow-free Windows Composition backdrop; adjustable colors, opacity, base tint and corner radius.
-- Drag and drop from Explorer, category/item ordering, cross-portal moves, and context menus.
-- Desktop-edge reveal, auto-hide, temporary foreground overlay, pinning and configurable global shortcuts.
-- Persistent monitor preference, automatic fallback and reconnect detection, descriptive display names.
-- Local settings, portable portal folders, configuration export/import and shortcut backup/restore.
+- Expandable categories with grid and list views, pagination and configurable dimensions.
+- Native Windows Shell icons, custom ICO files, DirectWrite text rendering and panel animations.
+- Optional experimental Acrylic backdrop with no shadows or overlapping material surfaces, configurable colors, opacity, base tint and corner radius.
+- Drag and drop from Explorer, reordering and moving items between portals, and context menus.
+- Reveal from the screen edge, auto-hide, temporary foreground overlay, portal pinning and configurable global shortcuts.
+- Multi-monitor support with persistent monitor selection, automatic fallback and reconnection detection.
+- Local configuration, portable shortcut folders, settings import/export and shortcut backup/restore.
 
 ## Requirements
 
-- Windows 11 x64 is the primary target. Other Windows versions and mixed-DPI configurations are not release-qualified.
-- [AutoHotkey v2 x64](https://www.autohotkey.com/) for the source distribution. Local development used v2.0.31; the minimum supported minor version has not been established by a compatibility matrix.
-- A writable local folder. Administrator privileges, Explorer injection and external libraries are not required for normal operation.
+- Windows 11 x64 is the primary target. Other Windows versions and mixed-DPI setups have not been comprehensively tested.
+- A writable local folder. Normal operation does not require administrator privileges, injection into Explorer or additional libraries.
+- For the AHK edition or running from the repository, install AutoHotkey v2 x64. Development and testing used version 2.0.31; the minimum compatible v2 release has not been established.
 
-## Quick start
+## Getting started
 
-Choose a package from [Releases](../../releases) (select the current beta):
+1. Extract the entire portable ZIP into a writable folder. Keep `assets/` next to the executable or script. Do not launch it from inside the ZIP.
+2. Start `DesktopPortals.exe`, or install AutoHotkey v2 x64 and start `DesktopPortals.ahk`. Run only one edition at a time.
+3. Click **+ Create your first portal**. Drag files, folders or shortcuts you trust from Explorer onto the toolbar or an open portal.
+4. Hover over a category to open it and click an item to launch it. Right-click for additional actions. Settings is available from the context menu and tray icon.
 
-| Package | Requirements | Entry point |
-| --- | --- | --- |
-| `DesktopPortals-v0.3.0-beta.1-ahk.zip` | AutoHotkey v2 x64 installed separately | `DesktopPortals.ahk` |
-| `DesktopPortals-v0.3.0-beta.1-win-x64.zip` (if listed) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
-| Source code (zip) | AutoHotkey v2 x64 | `DesktopPortals.ahk` |
+The `Portals/` directory starts empty. If Explorer covers the toolbar while dragging an item, use the overlay shortcut to bring the launcher to the foreground.
 
-1. Extract the entire archive to a writable folder. Keep `assets/` alongside the entry point; do not run the program inside the ZIP.
-2. For the AHK package, install AutoHotkey v2 x64 from its official project. Start the selected entry point. Do not run both editions simultaneously.
-3. Click **+ Create your first portal** to create a category. Drag trusted files, folders or shortcuts from Explorer onto the toolbar or an open portal.
-4. Hover a category to expand it; click an item to launch it. Right-click for context actions. Open Settings from the tray or context menu.
-
-DesktopPortals starts with an empty `Portals/` directory; it does not ship a developer's personal shortcuts. If Explorer covers the target, begin the drag and invoke the overlay shortcut.
-
-The AHK distribution is provided for users who prefer readable scripts and the official interpreter. The standalone EXE is unsigned and may trigger Windows reputation or antivirus checks. Verify the release checksums and do not disable system protections. See [distribution notes](docs/DISTRIBUTION.md) and [build instructions](docs/BUILD.md).
+See the [distribution notes](docs/DISTRIBUTION.md) and [build instructions](docs/BUILD.md) for details about the packages.
 
 ## Default shortcuts
 
@@ -64,32 +63,39 @@ The AHK distribution is provided for users who prefer readable scripts and the o
 | Ctrl+Alt+Shift+P | Open Settings |
 | Ctrl+Alt+Shift+Space | Show/hide toolbar |
 
-All three global shortcuts can be changed or disabled. Win combinations and the Win tap (`#`) can override Windows shortcuts when assigned. Protected shortcuts and other hooks may prevent interception. Use `LWin` or `RWin` for a passive Hold-to-reveal key; it does not consume the key. The tray menu remains a recovery path.
+All three global shortcuts can be reassigned or disabled. Assigning Win combinations or the Win key alone (`#`) may override Windows shortcuts. Some protected shortcuts or shortcuts intercepted by other hooks cannot be overridden. Use `LWin` or `RWin` for Hold-to-reveal; this option does not consume the key. Settings can also be opened from the tray if a shortcut is unavailable.
 
 ## Appearance and display
 
-In **Settings → Appearance**, enable **Desktop Acrylic (experimental)** to try the shadow-free Composition material. Acrylic is off by default. Panel opacity and Base tint control the appearance; Reset restores the theme-dependent base (38% Dark, 36% Light). At zero base tint text may be hard to read; at 100% the tint hides the blur. Apply changes with Save. Acrylic depends on Windows transparency support, and normal translucency is available if Composition fails.
+In **Settings → Appearance**, enable **Desktop Acrylic (experimental)** to use the Windows Composition backdrop. Acrylic is off by default. Panel opacity and Base tint control the appearance; Reset restores the default base tint of 38% in Dark mode and 36% in Light mode. At zero base tint, text can be difficult to read on some backgrounds. At 100% base tint, the blur is no longer visible. Click Save to apply changes. If Composition is unavailable, the launcher can use ordinary translucency instead.
 
-In **Settings → Layout**, select the intended monitor and Save. The application remembers the Windows device interface when available, uses the primary display temporarily if it is absent, and attempts to return automatically when it reconnects. Changing the cable port, graphics driver or dock may change the identity. Settings itself opens on the primary display.
+In **Settings → Layout**, select a monitor and click Save. DesktopPortals remembers the monitor's Windows device interface when available. If that monitor is disconnected, the launcher uses the primary display and attempts to return to the selected monitor when it reconnects. A different video port, graphics driver or dock may change the device identifier. The Settings window opens on the primary display.
 
 ## Data, backup and updates
 
-- `Portals/` holds categories, shortcuts, order metadata and managed custom icons. `config/settings.ini` holds preferences. Both are local and excluded from Git.
-- To update, exit DesktopPortals from its tray, back up the entire old folder, extract the new release separately, then copy `Portals/` and `config/settings.ini` if present. Do not copy old `src/` files over new ones. If upgrading an old index-only monitor preference, select the intended connected display and Save once.
-- Export settings and Export Portals are separate operations. Portal exports are shortcut-oriented, not general file backups. They include order metadata and supported hidden image assets but omit ordinary non-shortcut files. Imported shortcuts may refer to paths or apps unavailable on another computer.
-- Deletion of a portal or a real file inside it is a filesystem operation. Confirmed deletion can be permanent when recycling is unavailable. Cancel in Settings does not undo immediate filesystem operations. Keep separate backups of irreplaceable files.
-- To uninstall, disable **Start with Windows** in Settings if enabled, exit from the tray, and delete the application folder only after backing up any data you want to keep. Moving the folder may require refreshing the startup shortcut.
+- `Portals/` contains categories, shortcuts, ordering metadata and managed custom icons. `config/settings.ini` contains your settings. Both are stored locally and excluded from Git.
+- To update, exit DesktopPortals from the tray and back up the old folder. Extract the new release separately, then copy `Portals/` and `config/settings.ini` into it, if present. Do not overwrite the new `src/` directory with old code. When upgrading an older configuration that stores only a monitor index, select the intended monitor and save once while it is connected.
+- Export settings and Export Portals are separate operations. Portal exports are intended for shortcuts; they include ordering metadata and supported hidden image assets, but omit ordinary non-shortcut files. Imported shortcuts may point to locations or applications that do not exist on another computer.
+- Deleting a portal or a file inside it affects the filesystem. A confirmed deletion may be permanent if the Recycle Bin cannot be used. Cancel in Settings does not undo filesystem operations that have already occurred. Keep separate backups of important files.
+- To uninstall, disable **Start with Windows** if enabled, exit from the tray, back up any data you want to retain and delete the application folder. If you move the folder, the startup shortcut may need to be updated.
 
 ## Known limitations and feedback
 
-- Experimental Acrylic is not a pixel-identical implementation of Windows native Acrylic. No shadows are drawn by the Composition backend.
-- The desktop layer, focus, hotkeys, mixed DPI, virtual desktops and unusual Shell drag sources need wider validation. An intermittent Acrylic brightness flicker during portal switching has been observed; restarting DesktopPortals has cleared it in local testing. Full animations are retained.
-- After starting with the preferred monitor disconnected, reconnecting it while the fallback display remains primary can occasionally make the topmost pixels fail to open a portal on hover. Moving the pointer slightly down into the toolbar or restoring the original primary display has worked locally. See [known issues](docs/KNOWN-ISSUES.md).
-- Browser URL text drops and cross-elevation drag/drop are unsupported. Some virtual Shell items may not be accepted.
-- No telemetry is implemented. Windows may access local or network shortcut targets; use trusted files. Do not post personal INI files, shortcuts or unredacted diagnostic logs in issues.
+- The experimental Acrylic backdrop differs from native Windows Acrylic and does not draw shadows. Intermittent brightness flicker has been observed when switching portals; restarting the application has resolved it in local testing.
+- If the preferred monitor is reconnected after startup while another display remains primary, hovering at the very top of the toolbar may occasionally fail to open a portal. Moving the pointer slightly down into the toolbar or restoring the original primary display has resolved this in local testing.
+- Desktop-layer behavior, focus, global shortcuts, mixed DPI, virtual desktops and unusual Shell drag sources need wider testing. Browser URL text drops and drag and drop between processes with different privilege levels are unsupported. Some virtual Shell items may not be accepted.
+- The application does not implement telemetry. Windows may access local or network shortcut targets. Do not share personal configuration files, shortcuts or unredacted diagnostic logs when reporting a bug.
 
-Report bugs via [Issues](../../issues) with the version, Windows build, DPI/display configuration, Acrylic state, reproduction steps and expected/actual behavior. See [troubleshooting](docs/TROUBLESHOOTING.md), [architecture](docs/ARCHITECTURE.md) and [test plan](docs/TEST-PLAN.md).
+See [known issues](docs/KNOWN-ISSUES.md) and [troubleshooting](docs/TROUBLESHOOTING.md). Bug reports are welcome through [GitHub Issues](https://github.com/Trial4life/DesktopPortals/issues). Include the application version, Windows build, monitor and DPI configuration, whether Acrylic is enabled, steps to reproduce the issue, and the expected and actual behavior.
+
+Technical documentation: [Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST-PLAN.md) · [Contributing](CONTRIBUTING.md).
+
+## Development
+
+This is a personal project developed with extensive AI assistance. Virtually all of the code was generated by AI under my direction. My role has been to define the requirements, make design and UI/UX decisions, guide development, and test the application on Windows. The code and the application would benefit from feedback and review by other users and developers.
 
 ## License
 
-DesktopPortals source code is licensed under the GNU General Public License, version 3 (GPL-3.0-only). See [LICENSE](LICENSE). AutoHotkey is not included in the AHK distribution. The standalone package embeds AutoHotkey and its dependencies; see [third-party notices](THIRD-PARTY-NOTICES.md). Third-party assets retain their own applicable rights and notices.
+DesktopPortals source code is licensed under the GNU General Public License, version 3 (GPL-3.0-only). See [LICENSE](LICENSE).
+
+The AHK distribution does not include AutoHotkey. The standalone EXE embeds AutoHotkey and its dependencies. The corresponding runtime source is available in the release assets. See [third-party notices](THIRD-PARTY-NOTICES.md) for applicable rights and license information.
