@@ -7,6 +7,7 @@
 #Include src\Services\PortalRepository.ahk
 #Include src\Services\PortalArchive.ahk
 #Include src\Services\IconProvider.ahk
+#Include src\Services\IconLibrary.ahk
 #Include src\Services\HotkeyManager.ahk
 #Include src\Platform\DesktopLayer.ahk
 #Include src\Platform\RevealGesture.ahk

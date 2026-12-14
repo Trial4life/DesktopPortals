@@ -35,7 +35,7 @@ try {
     ordered := repo.Ordered(["Work", "Browsers"])
     Assert(ordered[1] = "Work" && ordered[3] = "Archive", "new folders appended")
     s := SettingsStore(root)
-    Assert(s.theme="Light" && s.color="" && s.Palette().bg="BECCDE" && s.hoverMs=50 && s.closeMs=150 && s.separators=1 && s.radius=7 && s.opacity=75 && s.iconSize=32 && !s.border && s.headerHeight=30 && s.alignment="Center" && s.offsetX=0,"new defaults")
+    Assert(s.theme="Light" && s.color="" && s.Palette().bg="BECCDE" && s.hoverMs=50 && s.closeMs=150 && s.separators=1 && s.radius=8 && s.opacity=75 && s.iconSize=32 && !s.border && s.headerHeight=30 && s.alignment="Center" && s.offsetX=0,"new defaults")
     Assert(repo.HasContents("Work"),"nonempty folder detected")
     Assert(!repo.HasContents("Other"),"empty folder detected")
     rejected := false
@@ -94,6 +94,13 @@ try {
     Assert(ContrastPolicy.Luminance(ContrastPolicy.Choose("BECCDE",40,"","Light"))<0.5,"low opacity over light wallpaper uses dark text")
     separator := ContrastPolicy.Separator("BECCDE",75,"8B9CAF","A3AFC1")
     Assert(ContrastPolicy.MinimumRatio(separator,"BECCDE",75)>=3,"separator visible against normal panel")
+    ; A new default must not migrate an explicitly saved radius.
+    for savedRadius in [0,7,8,18,40] {
+        IniWrite(savedRadius,r.path,"Appearance","CornerRadius")
+        Assert(SettingsStore(root).radius=savedRadius,"explicit corner radius preserved")
+    }
+    IniDelete(r.path,"Appearance","CornerRadius")
+    Assert(SettingsStore(root).radius=8,"missing corner radius uses new default")
     MsgBox("PASS: repository and settings checks.", "DesktopPortals tests")
 } finally DirDelete(root, true)
 ExitApp()

@@ -1020,10 +1020,11 @@
                     return
                 this.repo.ResetCustomIcon(name,path)
             } else {
-                source := FileSelect(3,this.repo.root "\" name,"Select a custom icon","Icon files (*.ico)")
-                if source=""
+                owner := this.panel ? this.panel.gui.Hwnd : this.toolbar.gui.Hwnd
+                selection := IconLibrary.Pick(owner)
+                if !selection
                     return
-                this.repo.SetCustomIcon(name,path,source)
+                IconLibrary.Apply(this.repo,name,path,selection)
             }
             this.ReloadOrderedView(name)
         } catch as err {

@@ -10,6 +10,7 @@ DesktopPortals is a local, AutoHotkey v2 x64 application. The Windows Shell reso
 | `src/Services/SettingsStore.ahk`, `ContrastPolicy.ahk` | INI schema 20, defaults/migration, palette and contrast |
 | `src/Services/MonitorIdentity.ahk` | Preferred device interface, resolution, topology and display descriptions |
 | `src/Services/HotkeyManager.ahk`, `StartupShortcut.ahk`, `IconProvider.ahk` | Global key registration, per-user Startup link, Shell icons |
+| `src/Services/IconLibrary.ahk` | On-demand native icon selection and lossless resource-group-to-ICO import; no renderer or schema changes |
 | `src/Platform/DesktopLayer.ahk`, `RevealGesture.ahk` | Desktop/overlay z-order, reveal state |
 | `src/Platform/ShellDropData.ahk`, `ShellDropTarget.ahk` | Native OLE data and drop target |
 | `src/Platform/LayeredCanvas.ahk`, `DirectWriteText.ahk` | Layered foregrounds and text |
@@ -28,6 +29,10 @@ Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel
 ## Settings and persistence
 
 Settings uses a fixed logical width and vertical resizing, capped to the primary work area, 880/1080 of screen height and content height. Native controls and hidden-page presentation prevent repaint artifacts. The scrollbar is shown only when required. Settings draft changes are transactional except explicit filesystem actions. Keep schema 20 and optional `Appearance.AcrylicTint` and `Layout.MonitorDeviceId` backward-compatible. Orders are stored in `.desktopportals-order.txt` at portal root/category level. Preserve dot-prefixed resource folders and actual shortcut targets on archive operations.
+
+## Custom icon libraries
+
+`IconLibrary` opens the native Windows picker with shell32.dll as its initial source and reads the selected RT_GROUP_ICON and RT_ICON resources from a data/image mapping. The complete group is repackaged as a standard ICO, with the original payloads copied without re-encoding. Existing ICO files retain the direct-copy workflow. The existing repository validates and atomically installs the ICO sidecar in `.icons/`; the input library is not needed at runtime. Temporary files and resource handles are released. On modern Windows, a matching SystemResources MUN file can be used when the system DLL cannot resolve the group. The positive-index mapping and system resource fallback require real Windows validation.
 
 ## Development guidelines
 

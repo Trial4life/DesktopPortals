@@ -10,6 +10,7 @@ Run the following separately from the repository root with AutoHotkey v2 x64. Ma
 - `tests/CompositionTests.ahk`
 - `tests/ConfigurationTests.ahk`
 - `tests/CustomIconTests.ahk`
+- `tests/IconLibraryTests.ahk` (beta.2)
 - `tests/DirectWriteTests.ahk`
 - `tests/HotkeyTests.ahk`
 - `tests/InteractionTests.ahk`
@@ -62,3 +63,7 @@ The initial staging package was tested by the maintainer: 15 of 19 scripts passe
 | ShellDropTests | Resolve a real virtual item with the Known Folder API, then the shell alias if needed. If AppsFolder is unavailable, use ComputerFolder and explicitly report the AppsFolder case as SKIP; do not skip link creation or import assertions. |
 
 Run the four revised scripts with no recovery flags and the normal launcher exited. Record PASS/FAIL/SKIP, including the complete ShellDropTests message and HRESULT if applicable. A conditional SKIP is not evidence that the skipped namespace works. Repeat all 19 scripts against the final release candidate if practical, and perform an interactive Shell drop from the Start menu/Explorer where supported.
+
+## Beta.2 icon-library checks
+
+Run `IconLibraryTests.ahk` and `CustomIconTests.ahk` before publishing beta.2. The maintainer reports successful manual use of the native picker; automated results are recorded separately. See [the targeted test guide](ICON-LIBRARY-TEST.md) for native picker, multiresolution, cancellation, system MUN, and portability checks. The new suite was prepared but has not been executed on Windows in the authoring environment.

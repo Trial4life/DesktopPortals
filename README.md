@@ -2,16 +2,16 @@
 
 DesktopPortals is a desktop launcher for Windows, written in AutoHotkey v2. It groups shortcuts into expandable categories (portals) on a configurable toolbar. Categories and their contents are stored in regular folders on disk.
 
-The first public beta, v0.3.0-beta.1, targets Windows 11 x64. It has been tested locally, but compatibility with other Windows builds, GPUs and display configurations still needs wider testing.
+The current beta, v0.3.0-beta.2, targets Windows 11 x64. It has been tested locally, but compatibility with other Windows builds, GPUs and display configurations still needs wider testing.
 
 ## Download
 
 | Package | Requirements | Start with |
 | --- | --- | --- |
-| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/DesktopPortals-v0.3.0-beta.1-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
-| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/DesktopPortals-v0.3.0-beta.1-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
+| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/DesktopPortals-v0.3.0-beta.2-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
+| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/DesktopPortals-v0.3.0-beta.2-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
 
-[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v0.3.0-beta.1) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.1/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
+[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v0.3.0-beta.2) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
 
 The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. The AHK package contains readable scripts and uses the separately installed AutoHotkey interpreter. Verify the downloads if needed; do not disable system protections.
 
@@ -31,7 +31,7 @@ The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. T
 ## Features
 
 - Expandable categories with grid and list views, pagination and configurable dimensions.
-- Native Windows Shell icons, custom ICO files, DirectWrite text rendering and panel animations.
+- Native Windows Shell icons, custom ICO files, and icon import from DLL, EXE and compatible resource libraries via the Windows icon picker. DirectWrite text rendering and panel animations.
 - Optional experimental Acrylic backdrop with no shadows or overlapping material surfaces, configurable colors, opacity, base tint and corner radius.
 - Drag and drop from Explorer, reordering and moving items between portals, and context menus.
 - Reveal from the screen edge, auto-hide, temporary foreground overlay, portal pinning and configurable global shortcuts.

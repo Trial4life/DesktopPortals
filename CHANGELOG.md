@@ -2,6 +2,17 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [0.3.0-beta.2]
+
+### Added
+- Native Windows icon picker opens directly with the system shell32.dll icon grid. Browse to choose a custom ICO or compatible icon library (DLL, EXE, PE-based ICL and MUN).
+- Lossless import of the selected icon group as a portable ICO, retaining all original image sizes, color depths and PNG/DIB payloads. Existing ICO files are still copied unchanged.
+- Icon library regression test and manual acceptance guide.
+
+### Changed
+- Default corner radius increased from 7 to 8 logical pixels for a more rounded appearance at 100% scaling. Explicitly saved values and the rendering geometry are unchanged.
+- Acrylic backend, animations, monitor handling and configuration format are unchanged.
+
 ## [0.3.0-beta.1] — First public beta
 
 ### Features

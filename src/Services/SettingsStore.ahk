@@ -99,7 +99,7 @@
         this.headerHeight := this.Number("Appearance", "HeaderHeight", 30, 24, 64)
         this.border := this.Number("Appearance", "Border", 0, 0, 1)
         this.rounded := this.Number("Appearance", "Rounded", 1, 0, 1)
-        this.radius := this.Number("Appearance", "CornerRadius", 7, 0, 40)
+        this.radius := this.Number("Appearance", "CornerRadius", 8, 0, 40)
         this.separators := this.Number("Appearance", "Separators", 1, 0, 1)
         this.color := this.Read("Appearance", "Color", "")
         ; Through schema 19 Light stored its default as a literal RGB value.
