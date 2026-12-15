@@ -12,6 +12,7 @@ All notable changes to public DesktopPortals releases are documented here. Priva
 - Restored the default corner radius to 7 logical pixels. Reduced the selectable range to 0–20 logical pixels; previously saved values above 20 are clamped on load. List panels also cap their effective radius according to the row height, without changing the saved preference.
 
 ### Fixed
+- Prevent the monitor-sized Composition backdrop from being classified as a fullscreen window by the Windows Shell, avoiding unintended activation of Do not disturb during reveal.
 - Animate outgoing and incoming portals concurrently on compatible non-overlapping panel switches, with no delay before the new panel opens. Keep immediate replacement for overlapping bounds, opposite edges and legacy Acrylic helpers to preserve material and input behavior.
 - Animate the panel-only collapse after the configured hover close delay, keeping the toolbar visible. Returning to the closing panel or its tab reverses the slide; zero-duration animations remain immediate.
 - Temporarily raise the toolbar and opened portals during intentional desktop mouse interaction without activating the launcher. Recover a toolbar obscured by Show Desktop on desktop hover and restore normal desktop Z-order when interaction ends. Explicit overlay hotkeys keep their existing behavior.

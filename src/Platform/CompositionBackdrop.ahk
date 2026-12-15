@@ -144,8 +144,14 @@ class CompositionBackdrop {
         ; Enabled, no activation, no redirection bitmap. Do NOT disable this
         ; window or rely on WS_EX_TRANSPARENT/HTTRANSPARENT for other processes.
         this.gui := Gui("-Caption -Border +ToolWindow +E0x08200000 -DPIScale","DesktopPortals — Composition backdrop")
-        this.gui.Show(Format("Hide x{} y{} w{} h{}",e.x,e.y,e.w,e.h))
         this.hwnd := this.gui.Hwnd
+        ; Prevent Shell fullscreen classification of the monitor-sized backdrop.
+        ; Set the property before any Show, even the initial hidden sizing.
+        marked := DllCall("User32\SetPropW","Ptr",this.hwnd,"WStr","NonRudeHWND","Ptr",1,"Int")
+        markError := A_LastError
+        markValue := DllCall("User32\GetPropW","Ptr",this.hwnd,"WStr","NonRudeHWND","Ptr")
+        this.Trace("NonRudeHWND: set=" marked " value=" markValue " error=" (marked?0:markError))
+        this.gui.Show(Format("Hide x{} y{} w{} h{}",e.x,e.y,e.w,e.h))
         ; Explicit outer geometry, independent of AHK's client-area sizing.
         if !DllCall("User32\SetWindowPos","Ptr",this.hwnd,"Ptr",0,"Int",e.x,"Int",e.y,"Int",e.w,"Int",e.h,"UInt",0x214,"Int")
             throw OSError()
@@ -567,6 +573,8 @@ class CompositionBackdrop {
             try ComCall(7,this.target,"Ptr",0)
         if this.hwnd && DesktopLayer.backdrops.Has(this.hwnd)
             DesktopLayer.backdrops.Delete(this.hwnd)
+        if this.hwnd
+            try DllCall("User32\RemovePropW","Ptr",this.hwnd,"WStr","NonRudeHWND","Ptr")
         if this.gui
             try this.gui.Destroy()
         while this.refs.Length
