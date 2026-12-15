@@ -350,9 +350,9 @@ class CompositionBackdrop {
     static IsShown(hwnd) {
         return hwnd && DllCall("User32\IsWindowVisible","Ptr",hwnd,"Int") && !DllCall("User32\IsIconic","Ptr",hwnd,"Int")
     }
-    static Piece(front,x,y,w,h,n,sourceY,settings,snapped,join) {
+    static Piece(front,x,y,w,h,n,sourceY,settings,snapped,join,radiusOverride := -1) {
         n := Max(1,Min(h,n)), sourceY := Max(0,Min(h-n,sourceY))
-        c := AcrylicBackdrop.Corners(settings,w,h,snapped,join)
+        c := AcrylicBackdrop.Corners(settings,w,h,snapped,join,radiusOverride)
         return {front:front,x:x,y:y,w:w,h:h,n:n,sourceY:sourceY,c:c}
     }
     static PieceKey(p) {
@@ -462,14 +462,14 @@ class CompositionBackdrop {
         this.bar := CompositionBackdrop.Piece(this.foreground,x,y,w,h,n,sourceY,this.settings,snapped,join)
         this.Update()
     }
-    SyncPanel(front,x,y,w,h,n,sourceY,snapped,join) {
+    SyncPanel(front,x,y,w,h,n,sourceY,snapped,join,radiusOverride := -1) {
         if this.failed || this.disposed
             return
         if !CompositionBackdrop.IsShown(front) {
             this.HidePanel(front)
             return
         }
-        this.panel := CompositionBackdrop.Piece(front,x,y,w,h,n,sourceY,this.settings,snapped,join)
+        this.panel := CompositionBackdrop.Piece(front,x,y,w,h,n,sourceY,this.settings,snapped,join,radiusOverride)
         this.Update()
     }
     HidePanel(front) {
@@ -576,8 +576,8 @@ class CompositionPanelBackdrop {
     failed {
         get => this.owner.failed || this.owner.disposed
     }
-    Sync(x,y,w,h,n,sourceY,snapped,join,joinedTo := 0) {
-        this.owner.SyncPanel(this.foreground,x,y,w,h,n,sourceY,snapped,join)
+    Sync(x,y,w,h,n,sourceY,snapped,join,joinedTo := 0,radiusOverride := -1) {
+        this.owner.SyncPanel(this.foreground,x,y,w,h,n,sourceY,snapped,join,radiusOverride)
     }
     Hide() => this.owner.HidePanel(this.foreground)
     CheckVisibility() {

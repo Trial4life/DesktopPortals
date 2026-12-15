@@ -38,7 +38,7 @@
         view.rounded := gui.AddCheckbox(L.At(1,212,384,200,20), "Rounded corners")
         view.rounded.Value := s.rounded
         view.radiusLabel := gui.AddText(L.At(1,14,418,170,20), "Corner radius")
-        view.radius := gui.AddSlider(L.At(1,192,414,272,26,"Range0-40 AltSubmit"),s.radius)
+        view.radius := gui.AddSlider(L.At(1,192,414,272,26,"Range0-20 AltSubmit"),s.radius)
         view.headerHeightLabel := gui.AddText(L.At(1,14,452,170,20), "Header height")
         view.headerHeight := gui.AddSlider(L.At(1,192,448,272,26,"Range24-64 AltSubmit"),s.headerHeight)
         view.separators := gui.AddCheckbox(L.At(1,14,486,450,20), "Show separators between portals")

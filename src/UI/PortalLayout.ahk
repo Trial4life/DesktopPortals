@@ -11,13 +11,32 @@ class PortalLayout {
     static ListMargin(scale) {
         return Round(4*scale)
     }
-    ; Only the painted highlight is inset. Tile geometry and hit testing
-    ; remain full width. Radius follows the panel preference, capped at 5 DIP.
-    static ListHoverRect(settings, scale, tile) {
+    ; Calculate one physical radius from the configured List row height,
+    ; not the number of items on the page. The inset highlight must fit
+    ; a symmetric rounded rectangle even at the smallest row size.
+    static ListCornerRadius(settings, scale, width, height, rowHeight) {
+        if !settings.rounded
+            return 0
+        inset := Min(this.ListMargin(scale),Max(0,(width-1)//2))
+        requested := Round(Max(0,Min(20,settings.radius))*scale)
+        return Max(0,Min(requested,(Min(width,height)-1)//2,
+            inset+(Min(width-2*inset,rowHeight)-1)//2))
+    }
+    ; Only the painted highlight is inset; hit testing stays full width.
+    ; Preserve the original 5 DIP highlight at the 7 DIP default.
+    ; For larger radii grow proportionally, never below the safe inset radius.
+    static ListHoverRect(settings, scale, tile, panelRadius := -1) {
         inset := Min(this.ListMargin(scale),Max(0,(tile.w-1)//2))
         w := tile.w-2*inset
-        radius := settings.rounded ? Round(Min(5,settings.radius)*scale) : 0
-        radius := Max(0,Min(radius,(Min(w,tile.h)-1)//2))
+        if panelRadius<0
+            panelRadius := this.ListCornerRadius(settings,scale,tile.w,tile.h+2*this.ListMargin(scale),tile.h)
+        radius := 0
+        if settings.rounded && panelRadius>0 {
+            referencePanel := Max(1,Round(7*scale)), referenceHighlight := Round(5*scale)
+            legacy := Min(panelRadius,referenceHighlight)
+            proportional := Round(panelRadius*referenceHighlight/referencePanel)
+            radius := Max(0,Min(Max(panelRadius-inset,legacy,proportional),(Min(w,tile.h)-1)//2))
+        }
         return {x:tile.x+inset,y:tile.y,w:w,h:tile.h,radius:radius}
     }
     static IsList(settings) {

@@ -99,7 +99,7 @@
         this.headerHeight := this.Number("Appearance", "HeaderHeight", 30, 24, 64)
         this.border := this.Number("Appearance", "Border", 0, 0, 1)
         this.rounded := this.Number("Appearance", "Rounded", 1, 0, 1)
-        this.radius := this.Number("Appearance", "CornerRadius", 7, 0, 40)
+        this.radius := this.Number("Appearance", "CornerRadius", 7, 0, 20)
         this.separators := this.Number("Appearance", "Separators", 1, 0, 1)
         this.color := this.Read("Appearance", "Color", "")
         ; Through schema 19 Light stored its default as a literal RGB value.
@@ -139,7 +139,7 @@
     }
     Serialize() {
         text := "[Meta]`r`nSchemaVersion=20`r`n[Appearance]`r`nTheme=" this.theme
-        for key, value in Map("Columns",this.columns,"ShowLabels",this.showLabels,"IconSize",this.iconSize,"Opacity",this.opacity,"DesktopAcrylic",this.acrylic,"AcrylicShadow",this.acrylicShadow,"AcrylicTint",this.acrylicTint,"TextColor",this.textColor,"BackdropHint",this.backdropHint,"HeaderHeight",this.headerHeight,"Border",this.border,"Rounded",this.rounded,"CornerRadius",this.radius,"Separators",this.separators,"Color",this.color)
+        for key, value in Map("Columns",this.columns,"ShowLabels",this.showLabels,"IconSize",this.iconSize,"Opacity",this.opacity,"DesktopAcrylic",this.acrylic,"AcrylicShadow",this.acrylicShadow,"AcrylicTint",this.acrylicTint,"TextColor",this.textColor,"BackdropHint",this.backdropHint,"HeaderHeight",this.headerHeight,"Border",this.border,"Rounded",this.rounded,"CornerRadius",Max(0,Min(20,this.radius)),"Separators",this.separators,"Color",this.color)
             text .= "`r`n" key "=" value
         text .= "`r`n[Behavior]`r`nHoverMs=" this.hoverMs
         text .= "`r`nCloseMs=" this.closeMs "`r`nAnimationMs=" this.animationMs "`r`nHideAfterLaunch=" this.hideAfterLaunch "`r`nAutoHideToolbar=" this.autoHideToolbar "`r`nAutoHideMs=" this.autoHideMs "`r`nRevealMethod=" this.revealMethod "`r`nRevealScope=" this.revealScope "`r`n[Hotkeys]`r`nOverlay=" this.overlayKey

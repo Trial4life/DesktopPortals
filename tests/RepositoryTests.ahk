@@ -94,11 +94,14 @@ try {
     Assert(ContrastPolicy.Luminance(ContrastPolicy.Choose("BECCDE",40,"","Light"))<0.5,"low opacity over light wallpaper uses dark text")
     separator := ContrastPolicy.Separator("BECCDE",75,"8B9CAF","A3AFC1")
     Assert(ContrastPolicy.MinimumRatio(separator,"BECCDE",75)>=3,"separator visible against normal panel")
-    ; A new default must not migrate an explicitly saved radius.
-    for savedRadius in [0,7,8,18,40] {
+    ; Preserve supported explicit values; clamp old values above the new maximum.
+    for savedRadius in [0,7,8,18,20,21,30,40] {
         IniWrite(savedRadius,r.path,"Appearance","CornerRadius")
-        Assert(SettingsStore(root).radius=savedRadius,"explicit corner radius preserved")
+        Assert(SettingsStore(root).radius=Min(20,savedRadius),"corner radius migration")
     }
+    r.radius := 40
+    r.Save()
+    Assert(IniRead(r.path,"Appearance","CornerRadius")=20,"saved radius bounded")
     IniDelete(r.path,"Appearance","CornerRadius")
     Assert(SettingsStore(root).radius=7,"missing corner radius uses new default")
     MsgBox("PASS: repository and settings checks.", "DesktopPortals tests")

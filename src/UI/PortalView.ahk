@@ -36,6 +36,7 @@
         this.rows := sizing.rows, this.footerH := sizing.footer
         this.perPage := this.cols*this.rows
         this.pageCount := Max(1,Ceil(items.Length/this.perPage))
+        listRowHeight := this.cellH
         if !items.Length
             this.cellH := Round(56*s)
         height := this.titleH+this.rows*this.cellH+this.footerH+this.bottomPad
@@ -44,6 +45,7 @@
         this.y := upward ? Max(top,toolbar.y-height) : Min(bottom-height,toolbar.y+toolbar.height)
         this.y := Max(top,this.y)
         this.width := width, this.height := height, this.visibleHeight := height
+        this.panelRadius := this.listMode ? PortalLayout.ListCornerRadius(settings,s,width,height,listRowHeight) : -1
         start := Max(0,toolbar.x+tab.leftEdge-this.x), finish := Min(width,toolbar.x+tab.rightEdge-this.x)
         if settings.layoutMode="Horizontal"
             start := Max(0,toolbar.x-this.x), finish := Min(width,toolbar.x+toolbar.width-this.x)
@@ -127,14 +129,14 @@
         if this.listMode && this.hover>0 && !this.dropMarker {
             hovered := this.ItemAt(this.hover)
             if hovered {
-                shade := PortalLayout.ListHoverRect(this.settings,s,hovered)
+                shade := PortalLayout.ListHoverRect(this.settings,s,hovered,this.panelRadius)
                 acrylic := this.backdrop && !this.backdrop.failed
                 shade.neutral := ContrastPolicy.UseListHoverOverlay(this.settings.theme,acrylic)
                 shade.color := shade.neutral ? ContrastPolicy.ListHoverOverlay(this.palette.bg) : LayeredCanvas.Color(this.palette.rowBg,Round(this.palette.rowOpacity*255/100))
                 shade.overlay := true
             }
         }
-        c.Surface(this.settings,this.palette,false,this.join,shade,CompositionBackdrop.WantsAA(this.backdrop))
+        c.Surface(this.settings,this.palette,false,this.join,shade,CompositionBackdrop.WantsAA(this.backdrop),this.panelRadius)
         for i,tile in this.pages[this.page] {
             drawSize := Min(this.iconPx,this.cellW)
             if this.listMode {
@@ -287,7 +289,7 @@
     SyncBackdrop() {
         if this.backdrop {
             n := this.visibleHeight
-            this.backdrop.Sync(this.x,this.upward?this.y+this.height-n:this.y,this.width,this.height,n,this.upward?0:this.height-n,false,this.join,this.toolbarBackdrop)
+            this.backdrop.Sync(this.x,this.upward?this.y+this.height-n:this.y,this.width,this.height,n,this.upward?0:this.height-n,false,this.join,this.toolbarBackdrop,this.panelRadius)
         }
         ; If this frame failed in the shared owner, restore the toolbar too.
         if this.backdrop is CompositionPanelBackdrop && this.backdrop.failed && this.toolbarView.RefreshMaterialPalette()

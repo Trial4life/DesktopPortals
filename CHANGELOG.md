@@ -6,9 +6,10 @@ All notable changes to public DesktopPortals releases are documented here. Priva
 
 ### Changed
 - Antialiased Acrylic corners using Composition geometric clips and conservative window regions. Preserve the shared material, with pixel-centre region fallback if geometric clipping is unavailable or foreground bounds overlap. Non-Acrylic rendering is unchanged.
-- Restored the default corner radius to 7 logical pixels. Explicitly saved values are preserved.
+- Restored the default corner radius to 7 logical pixels. Reduced the selectable range to 0–20 logical pixels; previously saved values above 20 are clamped on load. List panels also cap their effective radius according to the row height, without changing the saved preference.
 
 ### Fixed
+- Keep List item highlights symmetric and safely inside the panel silhouette. Preserve the original 5-logical-pixel highlight radius at the 7-pixel default, adapt highlights at larger radii, and keep the effective panel radius consistent across different item counts.
 - Corrected border strokes at Acrylic panel seams to avoid a one-pixel discontinuity.
 - Prevent accidental hold-to-reveal activation while typing with the pointer parked in the reveal zone. Require at least 3 DPI-scaled logical pixels of mouse movement while the reveal key is held. Stationary key presses no longer keep the toolbar awake.
 

@@ -153,9 +153,11 @@ class AcrylicBackdrop {
             AcrylicBackdrop.Attribute(this.hwnd,2,1)
         this.lastActive := A_TickCount
     }
-    static Corners(settings,w,h,snapped,join) {
+    static Corners(settings,w,h,snapped,join,radiusOverride := -1) {
         radius := settings.rounded ? Round(settings.radius*A_ScreenDPI/96) : 0
-        r := Min(radius,Floor((Min(w,h)-1)/2))
+        if radiusOverride>=0 && settings.rounded
+            radius := radiusOverride
+        r := Max(0,Min(radius,Floor((Min(w,h)-1)/2)))
         tl := snapped?0:r, tr := snapped?0:r, bl := r, br := r
         if join {
             if join.edge="top" {
@@ -260,7 +262,7 @@ class AcrylicBackdrop {
         }
         return front
     }
-    Sync(x,y,w,h,n,sourceY,snapped,join,joinedTo := 0) {
+    Sync(x,y,w,h,n,sourceY,snapped,join,joinedTo := 0,radiusOverride := -1) {
         if this.failed
             return
         previous := A_IsCritical
@@ -300,7 +302,7 @@ class AcrylicBackdrop {
                     this.Init(frame.x,frame.y,frame.w,frame.h)
             }
             hwnd := this.hwnd
-            c := AcrylicBackdrop.Corners(this.settings,w,h,snapped,join)
+            c := AcrylicBackdrop.Corners(this.settings,w,h,snapped,join,radiusOverride)
             regionKey := w ":" h ":" n ":" sourceY ":" c.tl ":" c.tr ":" c.bl ":" c.br
             if this.backend="Accent" && regionKey!=this.regionKey {
                 ; Accent experiment only: always use the cropped region.

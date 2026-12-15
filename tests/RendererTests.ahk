@@ -85,18 +85,87 @@ try {
     Assert(Abs(AlphaAt(c,50,39)-128)<=1,"unhovered row stays at base opacity")
     settings.radius := 7
     hoverRect := PortalLayout.ListHoverRect(settings,1,{x:0,y:24,w:100,h:34})
-    Assert(hoverRect.x=4 && hoverRect.w=92 && hoverRect.y=24 && hoverRect.h=34 && hoverRect.radius=5,"decorative rounded list hover geometry")
+    Assert(hoverRect.x=4 && hoverRect.w=92 && hoverRect.y=24 && hoverRect.h=34 && hoverRect.radius=5,"restore original default list hover geometry")
     hoverRect.color := LayeredCanvas.Color("405060",180)
     c.Surface(settings,palette,false,0,hoverRect)
     Assert(AlphaAt(c,50,40)=180,"rounded hover replaces alpha")
     Assert(Abs(AlphaAt(c,0,40)-128)<=1 && Abs(AlphaAt(c,99,40)-128)<=1,"side margins retain base alpha")
-    Assert(Abs(AlphaAt(c,4,24)-128)<=1,"rounded highlight corner retains base alpha")
+    Assert(Abs(AlphaAt(c,3,24)-128)<=1,"pixel outside highlight retains base alpha")
     settings.radius := 3
-    Assert(PortalLayout.ListHoverRect(settings,1,{x:0,y:24,w:100,h:34}).radius=3,"highlight follows smaller panel radius")
+    Assert(PortalLayout.ListHoverRect(settings,1,{x:0,y:24,w:100,h:34}).radius=3,"small radii preserve legacy appearance")
+    settings.radius := 0
+    Assert(PortalLayout.ListHoverRect(settings,1,{x:0,y:24,w:100,h:34}).radius=0,"zero radius stays square")
+    settings.radius := 7
     settings.rounded := 0
     Assert(PortalLayout.ListHoverRect(settings,1,{x:0,y:24,w:100,h:34}).radius=0,"square panel uses square highlight")
-    settings.rounded := 1, settings.radius := 14
-    Assert(PortalLayout.ListHoverRect(settings,1.5,{x:0,y:6,w:150,h:51}).x=6,"list margin scales with DPI")
+    settings.rounded := 1, settings.radius := 7
+    defaultDpiRect := PortalLayout.ListHoverRect(settings,1.5,{x:0,y:6,w:150,h:51})
+    Assert(defaultDpiRect.x=6 && defaultDpiRect.radius=8,"default highlight matches legacy at 150% DPI")
+    expectedRadii := [0,1,2,3,4,5,5,5,6,6,7,8,9,9,10,11,12,13,14,15,16]
+    for expected in expectedRadii {
+        settings.radius := A_Index-1
+        Assert(PortalLayout.ListHoverRect(settings,1,{x:0,y:4,w:100,h:34}).radius=expected,"radius progression at 100% DPI")
+    }
+    ; One radius for every List portal using the same row size. The
+    ; smaller physical window bound is still respected on narrow displays.
+    settings.radius := 20, settings.rounded := 1
+    Assert(PortalLayout.ListCornerRadius(settings,1,100,34,26)=16,"16px icons cap panel radius at 16")
+    Assert(PortalLayout.ListCornerRadius(settings,1,100,38,30)=18,"20px icons cap panel radius at 18")
+    Assert(PortalLayout.ListCornerRadius(settings,1,100,42,34)=20,"24px icons allow full radius")
+    for scale in [1,1.25,1.5,1.75,2,2.5] {
+        margin := PortalLayout.ListMargin(scale), panelW := Round(100*scale)
+        for iconSize in [16,20,24,28,32,40,48,64] {
+            rowH := Round((iconSize+10)*scale)
+            previousRadius := -1
+            Loop 21 {
+                requested := A_Index-1, settings.radius := requested
+                reference := PortalLayout.ListCornerRadius(settings,scale,panelW,rowH+2*margin,rowH)
+                firstRect := PortalLayout.ListHoverRect(settings,scale,{x:0,y:margin,w:panelW,h:rowH},reference)
+                Assert(firstRect.radius>=previousRadius,"highlight radius grows monotonically")
+                previousRadius := firstRect.radius
+                if requested<=7
+                    Assert(firstRect.radius=Round(Min(5,requested)*scale),"legacy highlight preserved through the default at every DPI")
+                for count in [1,2,6] {
+                    panelH := count*rowH+2*margin
+                    actual := PortalLayout.ListCornerRadius(settings,scale,panelW,panelH,rowH)
+                    Assert(actual=reference,"radius independent of row count")
+                    for row in [0,count-1] {
+                        rect := PortalLayout.ListHoverRect(settings,scale,{x:0,y:margin+row*rowH,w:panelW,h:rowH},actual)
+                        Assert(rect.radius=firstRect.radius,"uniform highlight radius across all rows")
+                        Assert(rect.radius>=Max(0,actual-margin),"highlight is at least as rounded as the safe inset silhouette")
+                        Assert(rect.radius<=actual,"highlight never exceeds outer radius")
+                        Assert(2*rect.radius<rect.h && 2*rect.radius<rect.w,"hover fits row")
+                        Assert(rect.x=margin && rect.w=panelW-2*margin && rect.h=rowH,"hit geometry remains unchanged")
+                    }
+                    for edge in ["top","bottom"] {
+                        join := {edge:edge,start:0,end:panelW}
+                        piece := CompositionBackdrop.Piece(1,0,0,panelW,panelH,1,0,settings,false,join,actual)
+                        Assert(piece.c.r=actual,"material uses same physical radius as List foreground")
+                        Assert(edge="top" ? (piece.c.tl=0 && piece.c.br=actual) : (piece.c.bl=0 && piece.c.tr=actual),"joined corners remain square")
+                    }
+                }
+            }
+        }
+    }
+    ; Actual GDI+ bitmap: the rounded highlight fits within the panel with
+    ; a fixed 4px inset at maximum radius and the shortest logical row.
+    shortCanvas := LayeredCanvas(100,34)
+    try {
+        settings.radius := 20, settings.opacity := 50, palette.sharedTint := false
+        inner := PortalLayout.ListHoverRect(settings,1,{x:0,y:4,w:100,h:26},16)
+        inner.color := LayeredCanvas.Color("405060",180)
+        shortCanvas.Surface(settings,palette,false,0,inner,false,16)
+        Assert(AlphaAt(shortCanvas,50,17)=180,"uniform highlight centre")
+        Assert(AlphaAt(shortCanvas,4,4)<=129,"highlight corner remains unpainted")
+        Assert(AlphaAt(shortCanvas,50,30)<=129,"bottom inset remains unpainted")
+        Assert(AlphaAt(shortCanvas,0,0)=0,"foreground uses effective outer radius")
+    } finally shortCanvas.Dispose()
+    ; On a taller panel the override must win over the stored 20px value.
+    c.Surface(settings,palette)
+    oldCornerAlpha := AlphaAt(c,5,5)
+    c.Surface(settings,palette,false,0,0,false,16)
+    Assert(AlphaAt(c,5,5)>oldCornerAlpha,"foreground honors the supplied physical radius")
+    settings.radius := 14
     tile := {x:12,y:36,w:92,h:86}
     Assert(ToolbarView.Contains(tile,58,36+48+5),"gap between icon and label is inside hit region")
     Assert(!ToolbarView.Contains(tile,104,60),"adjacent tile boundary excluded")

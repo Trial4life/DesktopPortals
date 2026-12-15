@@ -76,11 +76,13 @@ class LayeredCanvas {
     Fill(x,y,w,h,color) {
         DllCall("Gdiplus\GdipFillRectangleI","Ptr",this.g,"Ptr",this.Brush(color),"Int",x,"Int",y,"Int",w,"Int",h)
     }
-    Surface(settings,palette,snapped := false,join := 0,shade := 0,aaBorder := false) {
+    Surface(settings,palette,snapped := false,join := 0,shade := 0,aaBorder := false,radiusOverride := -1) {
         this.Clear()
         radius := settings.rounded ? Round((settings.HasOwnProp("radius")?settings.radius:10)*A_ScreenDPI/96) : 0
+        if radiusOverride>=0 && settings.rounded
+            radius := radiusOverride
         w := this.width, h := this.height
-        r := Min(radius,Floor((Min(w,h)-1)/2))
+        r := Max(0,Min(radius,Floor((Min(w,h)-1)/2)))
         tl := snapped?0:r, tr := snapped?0:r, bl := r, br := r
         if join {
             if join.edge="top" {
