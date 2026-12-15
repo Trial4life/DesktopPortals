@@ -21,7 +21,7 @@
         this.hiddenPinName := ""
         this.visibilityMotion := 0, this.lastInteraction := A_TickCount
         this.revealGesture := RevealGesture(), this.revealPaused := false
-        this.holdRevealLatched := false, this.holdRevealKeyCached := "", this.holdRevealVK := 0
+        this.heldRevealGesture := HeldRevealGesture(), this.holdRevealKeyCached := "", this.holdRevealVK := 0
         this.pressed := 0, this.moveDrag := 0, this.itemPreview := 0
         this.downFn := ObjBindMethod(this,"OnPointerDown")
         this.upFn := ObjBindMethod(this,"OnPointerUp")
@@ -91,6 +91,8 @@
         this.names := this.repo.Ordered(this.settings.order)
         this.settings.activeMonitorIndex := snapshot ? MonitorIdentity.Resolve(snapshot,this.settings.monitorIndex,this.settings.monitorId) : 0
         this.toolbar := ToolbarView(this.settings,this.names,this.contextFn,ObjBindMethod(this,"DropOnToolbar"),!this.IsHidden())
+        ; A new monitor/toolbar geometry cannot inherit a previous held gesture.
+        this.heldRevealGesture.Reset()
         this.candidate := 0, this.drag := 0, this.leftAt := 0
         this.pressed := 0, this.moveDrag := 0
         if this.IsHidden() {
@@ -333,27 +335,21 @@
         if this.settings.holdRevealKey!=this.holdRevealKeyCached {
             this.holdRevealKeyCached := this.settings.holdRevealKey
             this.holdRevealVK := SettingsStore.HoldKeyVK(this.holdRevealKeyCached)
-            this.holdRevealLatched := false
+            this.heldRevealGesture.Reset()
         }
         return this.settings.snap && this.holdRevealVK && (DllCall("User32\GetAsyncKeyState","Int",this.holdRevealVK,"Short")&0x8000)!=0
     }
     PollHeldReveal() {
-        if !this.HoldRevealPressed() {
-            this.holdRevealLatched := false
+        if !this.toolbar || !this.HoldRevealPressed() {
+            this.heldRevealGesture.Reset()
             return false
         }
         MouseGetPos(&x,&y)
         inside := this.AtHeldRevealZone(x,y)
-        if !inside {
-            this.holdRevealLatched := false
-            return false
-        }
         ; Do not steal focus or interrupt a drag or an active mouse click.
-        if this.drag || this.moveDrag || this.MouseButtons() || ShellDropTarget.Dragging()
-            return false
-        state := RevealGesture.HeldEntry(this.holdRevealLatched,true,inside)
-        this.holdRevealLatched := state.latched
-        if !state.trigger
+        blocked := this.drag || this.moveDrag || this.MouseButtons() || ShellDropTarget.Dragging()
+        threshold := Max(1,Round(3*this.toolbar.scale))
+        if !this.heldRevealGesture.Sample(true,inside,x,y,threshold,blocked)
             return false
         this.lastInteraction := A_TickCount
         if this.mode="Overlay" && !this.visibilityMotion
@@ -433,6 +429,10 @@
     }
     Tick() {
         if this.busy || this.menuOpen || this.settingsView || ShellDropTarget.pending {
+            ; Do not inherit cursor movement across a suspended input session.
+            ; A reentrant timer tick alone must not disturb the outer sample.
+            if !this.busy
+                this.heldRevealGesture.Reset()
             ; Even while Settings/menus suspend normal hover polling, release
             ; a shell-band promotion when a non-shell window becomes foreground.
             if !this.busy && this.mode="Desktop" && this.toolbar && DesktopLayer.Topmost(this.toolbar.gui.Hwnd)
@@ -571,7 +571,7 @@
             return
         }
         now := A_TickCount
-        if this.settings.autoHideToolbar && this.UpdateIdleState(now,isToolbar || isPanel || buttons || (this.HoldRevealPressed() && this.AtHeldRevealZone(x,y)) || (this.settings.revealMethod="Hover" && this.AtDesktopRevealZone(x,y,hwnd)))
+        if this.settings.autoHideToolbar && this.UpdateIdleState(now,isToolbar || isPanel || buttons || this.heldRevealGesture.latched || (this.settings.revealMethod="Hover" && this.AtDesktopRevealZone(x,y,hwnd)))
             return
         ; A pinned panel is intentionally exclusive: other tabs do not replace
         ; it on hover. Explicit Pin on another tab transfers the pin.

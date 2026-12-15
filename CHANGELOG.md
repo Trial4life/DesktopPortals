@@ -2,6 +2,11 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [Unreleased]
+
+### Fixed
+- Prevent accidental hold-to-reveal activation while typing with the pointer parked in the reveal zone. Require at least 3 DPI-scaled logical pixels of mouse movement while the reveal key is held. Stationary key presses no longer keep the toolbar awake.
+
 ## [0.3.0-beta.2]
 
 ### Added
