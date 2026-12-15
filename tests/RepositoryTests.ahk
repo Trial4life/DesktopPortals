@@ -47,10 +47,12 @@ try {
     repo.Delete("Delete-test")
     Assert(!DirExist(repo.root "\Delete-test"),"test-only folder removed")
     Assert(s.layoutMode="Vertical" && s.verticalColumns=2 && s.columns=4 && s.animationMs=100 && s.visibilityKey="^!+Space","new layout and animation defaults")
+    Assert(s.animatePortalClosing=1,"portal closing animation is on by default")
     Assert(!s.hideAfterLaunch,"hide after launch is opt-in")
     Assert(!s.autoHideToolbar && s.autoHideMs=1500 && s.revealScope="ScreenEdge" && s.revealMethod="Hover","idle hide is opt-in; 1500 ms and full edge defaults")
     s.autoHideToolbar := 1, s.autoHideMs := 1250, s.revealScope := "ToolbarWidth", s.revealMethod := "ClickRight"
     s.hideAfterLaunch := 1
+    s.animatePortalClosing := 0
     s.radius := 18, s.separators := 0
     s.layoutMode := "Horizontal", s.verticalColumns := 3, s.columns := 5, s.animationMs := 240, s.backdropHint := "Light"
     s.textColor := "123456", s.headerHeight := 36, s.alignment := "Right"
@@ -65,6 +67,9 @@ try {
     Assert(r.radius=18 && !r.separators,"new appearance fields round trip")
     Assert(r.textColor="123456" && r.headerHeight=36 && r.alignment="Right","new settings round trip")
     Assert(r.hideAfterLaunch=1,"hide after launch preference round trip")
+    Assert(r.animatePortalClosing=0,"closing animation off survives save and load")
+    IniDelete(r.path,"Behavior","AnimatePortalClosing")
+    Assert(SettingsStore(root).animatePortalClosing=1,"older INI defaults to animated closing")
     Assert(r.autoHideToolbar=1 && r.autoHideMs=1250 && r.revealScope="ToolbarWidth" && r.revealMethod="ClickRight","idle hide settings round trip")
     IniDelete(r.path,"Behavior","AutoHideToolbar")
     IniDelete(r.path,"Behavior","AutoHideMs")

@@ -13,7 +13,7 @@
             this.repo.SaveCategoryOrder(this.repo.Ordered(this.settings.order))
         this.settings.order := this.repo.CategoryOrder(this.settings.order)
         this.names := []
-        this.toolbar := 0, this.panel := 0, this.settingsView := 0
+        this.toolbar := 0, this.panel := 0, this.settingsView := 0, this.outgoing := 0
         this.cache := Map(), this.signatures := Map()
         this.mode := "Desktop", this.openIndex := 0, this.candidate := 0
         this.entered := 0, this.leftAt := 0, this.drag := 0, this.wasDown := false
@@ -136,6 +136,8 @@
         windows := [this.toolbar.gui.Hwnd]
         ; Pin controls whether the panel stays open, never its Z-order.
         ; Both surfaces must enter and leave the overlay together.
+        if this.outgoing
+            windows.Push(this.outgoing.gui.Hwnd)
         if this.panel
             windows.Push(this.panel.gui.Hwnd)
         ; Never re-raise on a later Place call after another app gained focus.
@@ -145,6 +147,8 @@
         }
         DesktopLayer.Place(windows,this.mode = "Overlay",this.mode="Desktop" && this.desktopReveal.active)
         this.toolbar.SyncBackdrop()
+        if this.outgoing
+            this.outgoing.SyncBackdrop()
         if this.panel
             this.panel.SyncBackdrop()
         this.lastLayer := A_TickCount
@@ -181,7 +185,13 @@
         if this.visibilityMotion
             this.desktopReveal.lastEngaged := now
         inZone := !overSurface && !engaged && !this.visibilityMotion && this.AtDesktopRevealZone(x,y,hwnd)
-        if this.desktopReveal.ShouldRelease(fg,now,overSurface,inZone,this.MouseButtons(),engaged,Max(750,this.settings.closeMs))
+        grace := Max(750,this.settings.closeMs)
+        ; Keep the existing temporary band until a hover-close finishes, even
+        ; when Close delay is longer than the usual promotion grace period.
+        ; A real outside click or foreground change still releases immediately.
+        if this.outgoing || (this.panel && !this.pinned && this.settings.animatePortalClosing && this.settings.animationMs && (this.leftAt || this.panel.closing))
+            grace := Max(grace,now-this.desktopReveal.lastEngaged+1)
+        if this.desktopReveal.ShouldRelease(fg,now,overSurface,inZone,this.MouseButtons(),engaged,grace)
             this.ReleaseDesktopReveal()
     }
     ToggleOverlay() {
@@ -261,6 +271,7 @@
     BeginVisibilityHide(target, animate := true) {
         if this.IsHidden() || !this.toolbar || (target="AutoHidden" && !this.settings.snap)
             return
+        this.FinishOutgoing()
         this.hiddenPinName := this.pinned && this.panel ? this.panel.name : ""
         this.ClearItemPreview()
         this.drag := 0, this.pressed := 0, this.moveDrag := 0
@@ -593,7 +604,16 @@
         if this.panel {
             if this.panel.backdrop
                 this.panel.backdrop.CheckVisibility()
-            this.panel.Advance(A_TickCount)
+            if this.panel.closing {
+                ; Sample before shrinking: returning to the visible crop or
+                ; its own tab reverses the slide without a hide/show flash.
+                MouseGetPos(&cx,&cy,&chwnd)
+                if chwnd=this.panel.gui.Hwnd || (chwnd=this.toolbar.gui.Hwnd && this.toolbar.TabAt(cx,cy)=this.openIndex) {
+                    this.panel.ResumeOpening(A_TickCount)
+                    this.leftAt := 0
+                }
+            }
+            this.AdvancePanelMotion(A_TickCount)
         }
         MouseGetPos(&x,&y,&hwnd,&child,2)
         ; Demote when the explicit overlay loses foreground. If Windows denied
@@ -697,7 +717,7 @@
                 if !this.leftAt
                     this.leftAt := now
                 else if now-this.leftAt >= this.settings.closeMs
-                    this.ClosePanel()
+                    this.BeginPanelClose(now)
             }
         }
     }
@@ -892,6 +912,8 @@
             MsgBox(err.Message,"DesktopPortals — Item order","Icon!")
     }
     ReloadOrderedView(name) {
+        if this.outgoing && this.outgoing.name=name
+            this.FinishOutgoing()
         if !this.cache.Has(name)
             return
         view := this.cache[name], items := this.repo.Items(name)
@@ -916,19 +938,82 @@
     OpenPanel(index, animate := true, preserveDrag := false) {
         if index < 1 || index > this.names.Length
             return
-        this.ClosePanel(preserveDrag)
         name := this.names[index]
         if !this.cache.Has(name) {
             this.cache[name] := PortalView(this.settings,this.toolbar.tabs[index],this.toolbar,this.repo.Items(name),this.launchFn,this.contextFn,ObjBindMethod(this,"DropOnPanel",name))
             this.signatures[name] := this.repo.Signature(name)
         }
-        this.panel := this.cache[name]
+        next := this.cache[name], previous := this.panel
+        now := A_TickCount
+        ; One departing panel at most. A rapid third choice never queues.
+        ; Re-selecting the departing panel reverses its current crop.
+        returning := this.outgoing && next=this.outgoing
+        parallel := animate && !preserveDrag && !this.drag && !this.pinned && !this.visibilityMotion
+            && !ShellDropTarget.Dragging() && this.settings.animatePortalClosing && this.settings.animationMs>0 && Application.CanParallelPanels(previous,next)
+        if parallel && returning && previous.visibleHeight<=1 {
+            ; The newly opened panel has not grown yet: discard just that
+            ; frame and resume the departing view without a restart.
+            previous.Hide()
+            this.outgoing := 0, this.panel := next
+            this.openIndex := index, this.leftAt := 0
+            this.toolbar.Highlight(index,next)
+            next.ResumeOpening(now)
+            this.Place()
+            return
+        }
+        if parallel && previous.BeginClose(now) {
+            if returning
+                this.outgoing := 0
+            else
+                this.FinishOutgoing(false)
+            this.outgoing := previous, this.panel := next
+            this.openIndex := index, this.leftAt := 0
+            this.toolbar.Highlight(index,next,previous)
+            if returning
+                next.ResumeOpening(now)
+            else
+                next.Show(true)
+            this.Place()
+            return
+        }
+        this.ClosePanel(preserveDrag)
+        this.panel := next
         this.openIndex := index, this.leftAt := 0
         this.toolbar.Highlight(index,this.panel)
         this.panel.Show(animate)
         this.Place()
     }
+    static CanParallelPanels(a,b) {
+        if !a || !b || a=b || a.upward!=b.upward
+            return false
+        ; Legacy helpers cannot share the material. Full bounds (not only the
+        ; current crop) must be disjoint to prevent foreground bleed/double tint.
+        if (a.backdrop && !(a.backdrop is CompositionPanelBackdrop)) || (b.backdrop && !(b.backdrop is CompositionPanelBackdrop))
+            return false
+        return !(a.x<b.x+b.width && b.x<a.x+a.width && a.y<b.y+b.height && b.y<a.y+a.height)
+    }
+    FinishOutgoing(refresh := true) {
+        if !this.outgoing
+            return
+        old := this.outgoing, this.outgoing := 0
+        old.Hide()
+        if refresh && this.toolbar
+            this.toolbar.Highlight(this.openIndex,this.panel)
+    }
+    BeginPanelClose(now) {
+        if !this.panel || this.pinned || this.visibilityMotion
+            return
+        if !this.panel.BeginClose(now)
+            this.ClosePanel()
+    }
+    AdvancePanelMotion(now) {
+        if this.outgoing && this.outgoing.Advance(now)
+            this.FinishOutgoing()
+        if this.panel && this.panel.Advance(now)
+            this.ClosePanel()
+    }
     ClosePanel(preserveDrag := false) {
+        this.FinishOutgoing(false)
         if !preserveDrag {
             this.ClearItemPreview()
             if this.drag && this.drag.kind="item"
@@ -999,6 +1084,8 @@
                     stale.Push(name)
             }
             for name in stale {
+                if this.outgoing && this.outgoing.name=name
+                    this.FinishOutgoing()
                 pinnedIndex := this.pinned && this.panel && this.panel.name=name ? this.openIndex : 0
                 if this.panel && this.panel.name=name
                     this.ClosePanel()
@@ -1069,8 +1156,11 @@
         }
     }
     Context(gui, ctrl, item, rightClick, x, y) {
+        if this.outgoing && gui.Hwnd=this.outgoing.gui.Hwnd
+            return
         if this.visibilityMotion || (this.drag && this.drag.kind="item")
             return
+        this.FinishOutgoing()
         MouseGetPos(&sx,&sy)
         index := gui.Hwnd = this.toolbar.gui.Hwnd ? this.toolbar.TabAt(sx,sy) : this.openIndex
         contextMenu := Menu()
@@ -1132,6 +1222,7 @@
         } finally this.menuOpen := previous
     }
     EditItem(name,path,remove) {
+        this.FinishOutgoing()
         previous := this.menuOpen, this.menuOpen := true
         try {
             path := this.repo.ItemPath(name,path)
@@ -1267,6 +1358,8 @@
             TrayTip("Drop onto a category or its open panel.","DesktopPortals")
     }
     DropOnPanel(name, gui, ctrl, paths, x, y) {
+        if this.outgoing && name=this.outgoing.name
+            return
         if this.visibilityMotion {
             if this.visibilityMotion.target="Hidden"
                 return
@@ -1277,6 +1370,7 @@
         this.Import(name,paths)
     }
     Import(name,paths) {
+        this.FinishOutgoing()
         previous := this.menuOpen
         this.menuOpen := true
         try {
@@ -1325,6 +1419,9 @@
         MouseGetPos(&x,&y,&under)
         if under!=hwnd
             return
+        if this.outgoing && hwnd=this.outgoing.gui.Hwnd
+            return 0
+        this.FinishOutgoing()
         action := this.PointerAction(hwnd,x,y)
         if this.drag && this.drag.kind="item" {
             this.drag := 0
@@ -1447,6 +1544,7 @@
         return 0
     }
     Pin(index) {
+        this.FinishOutgoing()
         if this.pinned && this.openIndex = index {
             this.pinned := false, this.leftAt := 0
             ; Unpin immediately restores the ordinary desktop/overlay Z-order.
@@ -1519,8 +1617,9 @@
         this.Refresh()
     }
     Shutdown(*) {
-        this.ClearItemPreview()
         SetTimer(this.tickFn,0), SetTimer(this.watchFn,0)
+        this.FinishOutgoing(false)
+        this.ClearItemPreview()
         OnMessage(0x20,this.cursorFn,0)
         OnMessage(0x20A,this.wheelFn,0)
         OnMessage(0x201,this.downFn,0)

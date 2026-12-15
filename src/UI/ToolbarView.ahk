@@ -157,7 +157,7 @@
         if action="create" || previous="create"
             this.Render()
     }
-    Highlight(index, panel := 0) {
+    Highlight(index, panel := 0, outgoing := 0) {
         if index=this.active && !panel && !this.join
             return
         this.active := index, this.join := 0
@@ -165,6 +165,16 @@
             start := Max(0,panel.x-this.x), finish := Min(this.width,panel.x+panel.width-this.x)
             if finish>start
                 this.join := {edge:panel.upward?"top":"bottom",start:start,end:finish}
+        }
+        if outgoing && this.join {
+            start := Max(0,outgoing.x-this.x), finish := Min(this.width,outgoing.x+outgoing.width-this.x)
+            if finish>start {
+                a := this.join.start, b := this.join.end
+                gapStart := Min(b,finish), gapEnd := Max(a,start)
+                if gapEnd>gapStart
+                    this.join.gap := {start:gapStart,end:gapEnd}
+                this.join.start := Min(a,start), this.join.end := Max(b,finish)
+            }
         }
         this.Render()
     }

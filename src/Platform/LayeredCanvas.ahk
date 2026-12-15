@@ -160,7 +160,12 @@ class LayeredCanvas {
                 LayeredCanvas.Check(DllCall("Gdiplus\GdipCreatePen1","UInt",outline,"Float",1,"Int",2,"Ptr*",&pen,"Int"))
                 if join && join.end>join.start {
                     clipY := join.edge="top"?0:h-2
-                    DllCall("Gdiplus\GdipSetClipRectI","Ptr",this.g,"Int",join.start,"Int",clipY,"Int",join.end-join.start,"Int",2,"Int",4)
+                    if join.HasOwnProp("gap") {
+                        gap := join.gap
+                        DllCall("Gdiplus\GdipSetClipRectI","Ptr",this.g,"Int",join.start,"Int",clipY,"Int",gap.start-join.start,"Int",2,"Int",4)
+                        DllCall("Gdiplus\GdipSetClipRectI","Ptr",this.g,"Int",gap.end,"Int",clipY,"Int",join.end-gap.end,"Int",2,"Int",4)
+                    } else
+                        DllCall("Gdiplus\GdipSetClipRectI","Ptr",this.g,"Int",join.start,"Int",clipY,"Int",join.end-join.start,"Int",2,"Int",4)
                 }
                 ; Center the stroke just inside the surface. Keep the fill flush.
                 DllCall("Gdiplus\GdipSetPenMode","Ptr",pen,"Int",1)
@@ -233,6 +238,12 @@ class LayeredCanvas {
             }
             if geometry.closed
                 LayeredCanvas.Check(DllCall("Gdiplus\GdipClosePathFigure","Ptr",path,"Int"))
+            if join && join.HasOwnProp("gap") {
+                ; Two disjoint panel seams leave an ordinary border between them.
+                LayeredCanvas.Check(DllCall("Gdiplus\GdipStartPathFigure","Ptr",path,"Int"))
+                y := join.edge="top" ? .5 : this.height-.5
+                this.Line(path,join.gap.start,y,join.gap.end,y)
+            }
             LayeredCanvas.Check(DllCall("Gdiplus\GdipCreatePen1","UInt",color,"Float",1,"Int",2,"Ptr*",&pen,"Int"))
             LayeredCanvas.Check(DllCall("Gdiplus\GdipDrawPath","Ptr",this.g,"Ptr",pen,"Ptr",path,"Int"))
         } finally {

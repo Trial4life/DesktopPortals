@@ -61,6 +61,7 @@ try {
     draft.order := ["Utilità","Work"], draft.autoHideMs := 1800, draft.verticalRows := 3
     draft.overlayKey := "#", draft.settingsKey := "^#F8", draft.visibilityKey := "#Space", draft.revealMethod := "ClickRight"
     draft.holdRevealKey := "RCtrl"
+    draft.animatePortalClosing := 0
     backup := root "\export.ini"
     draft.Export(backup)
     loaded := SettingsStore.Import(backup)
@@ -70,6 +71,7 @@ try {
     Assert(loaded.listRows=9 && loaded.listIconSize=40,"list height and icon size round-trip independently of grid")
     Assert(loaded.gridCellWidth=156 && loaded.listWidth=320,"independent widths survive export/import")
     Assert(loaded.holdRevealKey="RCtrl","held reveal preference round-trip")
+    Assert(loaded.animatePortalClosing=0,"closing animation off survives backup import")
     Assert(loaded.overlayKey="#" && loaded.settingsKey="^#F8" && loaded.visibilityKey="#Space","Win tap and chords round-trip")
     Assert(loaded.Serialize()=draft.Serialize(),"all fields round-trip")
     Assert(loaded.order[1]="Utilità","Unicode category name preserved")
@@ -94,6 +96,8 @@ try {
     Assert(Reject(root "\missing.ini"),"reject missing file")
     draft.Export(backup)
     IniWrite(8,backup,"Meta","SchemaVersion")
+    IniDelete(backup,"Behavior","AnimatePortalClosing")
+    Assert(SettingsStore.Import(backup).animatePortalClosing=1,"old backups default to animated closing")
     IniDelete(backup,"Hotkeys","HoldReveal")
     Assert(SettingsStore.Import(backup).holdRevealKey="","old backups default to disabled hold gesture")
     IniDelete(backup,"Behavior","AutoHideMs")

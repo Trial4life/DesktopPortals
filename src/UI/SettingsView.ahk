@@ -208,6 +208,7 @@
         this.listRowHeightSlider.Value := SettingsStore.ListIconIndex(s.listIconSize)
         this.hover.Value := s.hoverMs, this.closeField.Value := s.closeMs
         this.animationMs.Value := s.animationMs
+        this.animatePortalClosing.Value := s.animatePortalClosing
         this.overlay.Value := s.overlayKey, this.visibilityKeyField.Value := s.visibilityKey
         this.settings.Value := s.settingsKey
         this.holdRevealField.Value := s.holdRevealKey
@@ -447,7 +448,7 @@
         cfg := {order:this.custom?this.order:[],locked:this.lock.Value,theme:this.theme.Text,
             holdRevealKey:holdRevealKey,
             gridCellWidth:80+4*this.gridWidthSlider.Value,listWidth:128+8*this.listWidthSlider.Value,listRows:this.listHeightSlider.Value,listIconSize:SettingsStore.ListIconSizes[this.listRowHeightSlider.Value],
-            itemView:this.itemViewField.Value=2?"List":"Grid",columns:Max(1,Min(8,Integer(this.columns.Value))),layoutMode:this.layoutMode.Value=1?"Vertical":"Horizontal",verticalColumns:Max(1,Min(8,Integer(this.verticalColumns.Value))),verticalRows:Max(1,Min(30,Integer(this.verticalRows.Value))),animationMs:Max(0,Min(600,Integer(this.animationMs.Value))),hoverMs:Max(0,Min(1000,Integer(this.hover.Value))),
+            itemView:this.itemViewField.Value=2?"List":"Grid",columns:Max(1,Min(8,Integer(this.columns.Value))),layoutMode:this.layoutMode.Value=1?"Vertical":"Horizontal",verticalColumns:Max(1,Min(8,Integer(this.verticalColumns.Value))),verticalRows:Max(1,Min(30,Integer(this.verticalRows.Value))),animationMs:Max(0,Min(600,Integer(this.animationMs.Value))),animatePortalClosing:this.animatePortalClosing.Value,hoverMs:Max(0,Min(1000,Integer(this.hover.Value))),
             closeMs:Max(100,Min(2000,Integer(this.closeField.Value))),overlayKey:Trim(this.overlay.Value),settingsKey:Trim(this.settings.Value),visibilityKey:Trim(this.visibilityKeyField.Value),hideAfterLaunch:this.hideAfterLaunch.Value,autoHideToolbar:this.autoHideToolbar.Value,autoHideMs:Max(100,Min(300000,Integer(this.autoHideMs.Value))),revealMethod:this.revealMethods[this.revealMethodField.Value],revealScope:this.revealScopeField.Value=2?"ToolbarWidth":"ScreenEdge",
             showLabels:this.labels.Value,iconSize:Integer(this.iconSize.Text),opacity:this.opacity.Value,acrylic:this.acrylic.Value,acrylicShadow:this.acrylicShadow.Value,acrylicTint:this.TintDraftValue(),textColor:textColor,backdropHint:this.backdropHint.Text,headerHeight:Max(24,Min(64,Integer(this.headerHeight.Value))),
             border:this.border.Value,rounded:this.rounded.Value,radius:Max(0,Min(20,Integer(this.radius.Value))),separators:this.separators.Value,color:color,snap:this.snap.Value,monitorIndex:monitor.index,monitorId:monitor.id,alignment:this.alignment.Text,

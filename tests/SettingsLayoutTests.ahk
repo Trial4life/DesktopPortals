@@ -290,6 +290,11 @@ try {
     Assert(view.startWithWindows.Gui.Hwnd=view.shell.scroll.pages[6].gui.Hwnd,"startup belongs to Configuration")
     Assert(Bounds(view.saveButton).top>Bounds(view.shell.scroll.gui).bottom, "Save outside tab")
     Assert(Bounds(view.saveButton).bottom<Bounds(view.gui).bottom,"Save inside dialog")
+    Assert(view.animatePortalClosing.Gui.Hwnd=view.shell.scroll.pages[4].gui.Hwnd,"closing animation belongs to Behavior")
+    Assert(Bounds(view.animatePortalClosing).top>Bounds(view.animationMs).bottom && Bounds(view.animatePortalClosing).bottom<Bounds(view.hideGroup).top,"closing checkbox fits within animation section")
+    Assert(view.animatePortalClosing.Value=1 && view.CollectDraft().animatePortalClosing=1,"closing checkbox defaults to on")
+    view.animatePortalClosing.Value := 0
+    Assert(view.CollectDraft().animatePortalClosing=0 && app.settings.animatePortalClosing=1,"checkbox off collected without changing live settings")
     view.autoHideToolbar.Value := 0
     view.UpdateAutoHideFields()
     view.revealMethodField.Choose(2)
@@ -315,8 +320,11 @@ try {
     draft.gridCellWidth := 100, draft.listWidth := 360, draft.listRows := 11, draft.listIconSize := 48
     draft.order := ["work","Missing","Work"], draft.snap := 0
     draft.autoHideToolbar := 1, draft.revealMethod := "ClickRight", draft.holdRevealKey := "F8"
+    draft.animatePortalClosing := 0
+    view.animatePortalClosing.Value := 1
     view.LoadDraft(draft)
     Assert(view.opacityLabel.Text="Panel opacity (62%)","import refreshes slider labels")
+    Assert(view.animatePortalClosing.Value=0 && view.CollectDraft().animatePortalClosing=0,"import restores closing checkbox")
     Assert(view.verticalRows.Value=4,"import restores row limit")
     Assert(view.listHeightSlider.Value=11 && view.CollectDraft().listIconSize=48,"import restores list heights")
     Assert(view.CollectDraft().gridCellWidth=100 && view.CollectDraft().listWidth=360,"import restores width sliders")
@@ -333,6 +341,7 @@ try {
     Assert(view.startWithWindows.Value=1,"import preserves startup draft")
     Assert(view.CollectDraft().opacity=62 && app.settings.opacity=75,"draft does not change live settings")
     view.LoadDraft(SettingsStore.Defaults())
+    Assert(view.animatePortalClosing.Value=1 && view.CollectDraft().animatePortalClosing=1,"reset enables closing animation")
     Assert(view.itemViewField.Value=1 && view.iconSize.Enabled,"reset restores Grid")
     Assert(view.CollectDraft().gridCellWidth=116 && view.CollectDraft().listWidth=248,"reset restores widths")
     Assert(view.listHeightSlider.Value=6 && !view.listHeightSlider.Enabled,"reset restores list height")

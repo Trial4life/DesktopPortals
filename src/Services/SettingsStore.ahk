@@ -74,6 +74,7 @@
         this.listRows := this.Number("Layout","ListRows",6,1,30)
         this.listIconSize := SettingsStore.ListIconSizes[SettingsStore.ListIconIndex(this.Number("Layout","ListIconSize",24,16,64))]
         this.animationMs := this.Number("Behavior","AnimationMs",100,0,600)
+        this.animatePortalClosing := this.Number("Behavior","AnimatePortalClosing",1,0,1)
         this.hideAfterLaunch := this.Number("Behavior","HideAfterLaunch",0,0,1)
         this.autoHideToolbar := this.Number("Behavior","AutoHideToolbar",0,0,1)
         ; Migrate the former seconds field without changing existing preferences.
@@ -142,7 +143,7 @@
         for key, value in Map("Columns",this.columns,"ShowLabels",this.showLabels,"IconSize",this.iconSize,"Opacity",this.opacity,"DesktopAcrylic",this.acrylic,"AcrylicShadow",this.acrylicShadow,"AcrylicTint",this.acrylicTint,"TextColor",this.textColor,"BackdropHint",this.backdropHint,"HeaderHeight",this.headerHeight,"Border",this.border,"Rounded",this.rounded,"CornerRadius",Max(0,Min(20,this.radius)),"Separators",this.separators,"Color",this.color)
             text .= "`r`n" key "=" value
         text .= "`r`n[Behavior]`r`nHoverMs=" this.hoverMs
-        text .= "`r`nCloseMs=" this.closeMs "`r`nAnimationMs=" this.animationMs "`r`nHideAfterLaunch=" this.hideAfterLaunch "`r`nAutoHideToolbar=" this.autoHideToolbar "`r`nAutoHideMs=" this.autoHideMs "`r`nRevealMethod=" this.revealMethod "`r`nRevealScope=" this.revealScope "`r`n[Hotkeys]`r`nOverlay=" this.overlayKey
+        text .= "`r`nCloseMs=" this.closeMs "`r`nAnimationMs=" this.animationMs "`r`nAnimatePortalClosing=" this.animatePortalClosing "`r`nHideAfterLaunch=" this.hideAfterLaunch "`r`nAutoHideToolbar=" this.autoHideToolbar "`r`nAutoHideMs=" this.autoHideMs "`r`nRevealMethod=" this.revealMethod "`r`nRevealScope=" this.revealScope "`r`n[Hotkeys]`r`nOverlay=" this.overlayKey
         text .= "`r`nSettings=" this.settingsKey "`r`nVisibility=" this.visibilityKey "`r`nHoldReveal=" this.holdRevealKey "`r`n[Layout]`r`nLocked=" this.locked
         text .= "`r`nPanelLayout=" this.layoutMode "`r`nVerticalColumns=" this.verticalColumns "`r`nVerticalRows=" this.verticalRows "`r`nItemView=" this.itemView "`r`nGridCellWidth=" this.gridCellWidth "`r`nListWidth=" this.listWidth "`r`nListRows=" this.listRows "`r`nListIconSize=" this.listIconSize
         text .= "`r`nSnapTop=" this.snap "`r`nMonitorIndex=" this.monitorIndex "`r`nMonitorDeviceId=" this.monitorId "`r`nAlignment=" this.alignment "`r`nOffsetX=" this.offsetX "`r`nOffsetY=" this.offsetY

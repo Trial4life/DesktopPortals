@@ -115,7 +115,8 @@ s := SettingsStore.Defaults(), s.rounded := 1, s.radius := 7, s.acrylic := 1, s.
 s.monitorIndex := MonitorGetPrimary()
 front := Gui("-Caption -Border +ToolWindow +E0x08000000 -DPIScale","AA smoke toolbar")
 panel := Gui("-Caption -Border +ToolWindow +E0x08000000 -DPIScale","AA smoke panel")
-owner := 0, borrowed := 0, result := "PASS: AA geometry and conservative region"
+secondPanel := Gui("-Caption -Border +ToolWindow +E0x08000000 -DPIScale","AA smoke second panel")
+owner := 0, borrowed := 0, borrowedSecond := 0, result := "PASS: AA geometry and conservative region"
 try {
     owner := CompositionBackdrop.Create(s,front.Hwnd)
     if !(owner is CompositionBackdrop) {
@@ -142,7 +143,18 @@ try {
         Assert(owner.aaEnabled && !owner.aaActive && !owner.failed,"overlap uses baseline")
         borrowed.Sync(x+100,y+40,200,120,120,0,false,{edge:"top",start:0,end:200})
         Assert(owner.aaActive && !owner.failed,"AA recovers on adjacent frame")
+        borrowedSecond := CompositionBackdrop.Create(s,secondPanel.Hwnd,owner,true)
+        secondPanel.Show(Format("NA x{} y{} w100 h90",x+300,y+40))
+        owner.Sync(x,y,400,40,40,0,true,{edge:"bottom",start:100,end:400})
+        for n in [1,20,45,90] {
+            borrowed.Sync(x+100,y+40,200,120,120-n, n,false,{edge:"top",start:0,end:200})
+            borrowedSecond.Sync(x+300,y+40,100,90,n,90-n,false,{edge:"top",start:0,end:100})
+            Assert(owner.panels.Count=2 && owner.aaActive && !owner.failed,"two non-overlapping panels share AA material")
+            Assert(owner.hwnd=hwnd && owner.refs.Length=refCount,"two-panel frames reuse existing resources")
+        }
         borrowed.Hide(), panel.Hide()
+        Assert(owner.panels.Count=1 && owner.panels.Has(secondPanel.Hwnd),"hiding departing panel preserves incoming region")
+        borrowedSecond.Hide(), secondPanel.Hide()
         owner.Sync(x,y,400,40,40,0,true,0)
         Assert(owner.aaActive && owner.refs.Length=refCount && owner.hwnd=hwnd,"close reuses visual tree")
         owner.Dispose()
@@ -152,8 +164,10 @@ try {
 } finally {
     if borrowed
         borrowed.Dispose()
+    if borrowedSecond
+        borrowedSecond.Dispose()
     if owner
         owner.Dispose()
-    panel.Destroy(), front.Destroy()
+    secondPanel.Destroy(), panel.Destroy(), front.Destroy()
 }
 MsgBox(result,"Composition AA tests")

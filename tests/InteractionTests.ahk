@@ -107,6 +107,88 @@ try {
     panel.Advance(panel.animStart+180)
     WinGetPos(,,&w,&h,"ahk_id " panel.gui.Hwnd)
     Assert(!panel.animating && h=panel.height,"slide reaches exact full height")
+    ; Hover-leave closes only the panel, through the same native crop path.
+    barHeight := app.toolbar.visibleHeight
+    app.BeginPanelClose(1000)
+    Assert(panel.closing && panel.animating && panel.visibleHeight=panel.height && !app.visibilityMotion,"hover close begins at current height without hiding the toolbar")
+    app.AdvancePanelMotion(1090)
+    WinGetPos(,,&w,&h,"ahk_id " panel.gui.Hwnd)
+    Assert(h=panel.visibleHeight && h>1 && h<panel.height,"standalone close has intermediate native crop")
+    Assert(app.openIndex=1 && app.toolbar.visibleHeight=barHeight && app.toolbar.active=1,"joined toolbar remains visible while panel retracts")
+    before := panel.visibleHeight
+    panel.ResumeOpening(1090)
+    Assert(!panel.closing && panel.animating && panel.visibleHeight=before,"return reverses from current crop")
+    app.AdvancePanelMotion(1090)
+    Assert(panel.visibleHeight=before,"reversal starts without a jump")
+    app.AdvancePanelMotion(1270)
+    Assert(!panel.animating && panel.visibleHeight=panel.height && app.panel=panel,"reversal restores open panel")
+    app.BeginPanelClose(2000), app.AdvancePanelMotion(2180)
+    Assert(!app.panel && !app.openIndex && !app.toolbar.active && !app.toolbar.join && !app.visibilityMotion,"completed hover close clears join and active index")
+    Assert(!DllCall("User32\IsWindowVisible","Ptr",panel.gui.Hwnd,"Int") && DllCall("User32\IsWindowVisible","Ptr",app.toolbar.gui.Hwnd,"Int") && app.toolbar.visibleHeight=barHeight,"only panel hides at completion")
+    app.OpenPanel(1,false)
+    panel := app.panel
+    app.OpenPanel(2,true)
+    second := app.panel
+    Assert(app.outgoing=panel && panel.closing && panel.animating && app.openIndex=2 && second.animating && !second.closing,"adjacent switch starts both animations")
+    Assert(DllCall("User32\IsWindowVisible","Ptr",panel.gui.Hwnd,"Int") && DllCall("User32\IsWindowVisible","Ptr",second.gui.Hwnd,"Int"),"both foreground HWNDs visible")
+    now := Max(panel.animStart,second.animStart)+90
+    app.AdvancePanelMotion(now)
+    Assert(panel.visibleHeight<panel.height && panel.visibleHeight>1 && second.visibleHeight>1 && second.visibleHeight<second.height,"simultaneous intermediate crops")
+    ; Re-select the still-visible outgoing panel from its existing crop.
+    oldHeight := panel.visibleHeight, newHeight := second.visibleHeight
+    app.OpenPanel(1,true)
+    Assert(app.panel=panel && app.outgoing=second && !panel.closing && second.closing,"rapid return reverses both directions")
+    Assert(panel.visibleHeight=oldHeight && second.visibleHeight=newHeight,"rapid return preserves both crops")
+    app.AdvancePanelMotion(Max(panel.animStart,second.animStart)+180)
+    Assert(!app.outgoing && app.panel=panel && !panel.animating && panel.visibleHeight=panel.height,"both motions finish independently")
+    Assert(!DllCall("User32\IsWindowVisible","Ptr",second.gui.Hwnd,"Int"),"departing HWND is hidden")
+    app.OpenPanel(2,true)
+    app.ClosePanel()
+    Assert(!app.outgoing && !app.panel && !app.toolbar.join,"explicit close cleans both panels")
+    a := {x:0,y:30,width:100,height:100,upward:false,backdrop:0}
+    b := {x:90,y:30,width:100,height:100,upward:false,backdrop:0}
+    Assert(!Application.CanParallelPanels(a,b),"overlapping panel bounds retain immediate switch")
+    b.x := 100
+    Assert(Application.CanParallelPanels(a,b),"adjacent panel bounds can animate together")
+    b.upward := true
+    Assert(!Application.CanParallelPanels(a,b),"opposite edges retain immediate switch")
+    app.OpenPanel(1,false), app.BeginPanelClose(4000), app.AdvancePanelMotion(4090)
+    app.Pin(1)
+    Assert(app.pinned && !app.panel.closing && !app.panel.animating && app.panel.visibleHeight=app.panel.height,"pin during close restores full panel")
+    app.BeginPanelClose(5000)
+    Assert(app.pinned && !app.panel.closing,"pinned panel ignores hover close")
+    app.ClosePanel()
+    app.OpenPanel(1,false), app.BeginPanelClose(6000), app.AdvancePanelMotion(6090)
+    before := app.panel.visibleHeight
+    app.BeginVisibilityHide("AutoHidden")
+    Assert(app.visibilityMotion.phase="PanelOut" && app.visibilityMotion.from=before && !app.panel.closing,"whole-toolbar hide takes over the current crop")
+    app.FinishVisibilityMotion(), app.RevealAuto(false)
+    Assert(!app.panel && app.mode="Desktop" && !app.visibilityMotion,"whole-toolbar transition leaves no stale panel close")
+    app.settings.animationMs := 0
+    app.OpenPanel(1,false), app.BeginPanelClose(7000)
+    Assert(!app.panel && !app.visibilityMotion && app.mode="Desktop","zero-duration hover close remains immediate")
+    app.settings.animationMs := 180
+    ; Closing preference must not disable incoming or whole-toolbar motion.
+    app.settings.animatePortalClosing := 0
+    app.OpenPanel(1,true)
+    panel := app.panel
+    Assert(panel.animating && !panel.closing && panel.visibleHeight=1,"opening still animates with closing disabled")
+    panel.Advance(panel.animStart+180)
+    app.BeginPanelClose(8000)
+    Assert(!app.panel && !app.outgoing && !app.toolbar.active && !app.visibilityMotion,"disabled hover close is immediate")
+    app.OpenPanel(1,false)
+    panel := app.panel
+    app.OpenPanel(2,true)
+    second := app.panel
+    Assert(!app.outgoing && !DllCall("User32\IsWindowVisible","Ptr",panel.gui.Hwnd,"Int") && second.animating && second.visibleHeight=1,"disabled switch closes old panel immediately but animates new panel")
+    second.Advance(second.animStart+180)
+    app.BeginVisibilityHide("AutoHidden")
+    Assert(app.visibilityMotion.phase="PanelOut" && app.visibilityMotion.duration=180,"closing preference leaves whole-toolbar hide unchanged")
+    app.FinishVisibilityMotion(), app.RevealAuto(false)
+    app.settings.animatePortalClosing := 1
+    app.OpenPanel(1,false), app.BeginPanelClose(9000)
+    Assert(app.panel.closing && app.panel.animating,"re-enabled preference restores closing animation")
+    app.AdvancePanelMotion(9180)
     app.ClosePanel()
     app.settings.layoutMode := "Horizontal", app.settings.columns := 4
     app.Build(), app.OpenPanel(1,false)

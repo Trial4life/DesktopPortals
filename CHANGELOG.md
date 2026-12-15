@@ -4,11 +4,16 @@ All notable changes to public DesktopPortals releases are documented here. Priva
 
 ## [Unreleased]
 
+### Added
+- Optional Animate portal closing checkbox in Behavior (enabled by default). Turning it off keeps opening animations and toolbar visibility motion unchanged, but closes individual portals immediately, including when switching tabs.
+
 ### Changed
 - Antialiased Acrylic corners using Composition geometric clips and conservative window regions. Preserve the shared material, with pixel-centre region fallback if geometric clipping is unavailable or foreground bounds overlap. Non-Acrylic rendering is unchanged.
 - Restored the default corner radius to 7 logical pixels. Reduced the selectable range to 0–20 logical pixels; previously saved values above 20 are clamped on load. List panels also cap their effective radius according to the row height, without changing the saved preference.
 
 ### Fixed
+- Animate outgoing and incoming portals concurrently on compatible non-overlapping panel switches, with no delay before the new panel opens. Keep immediate replacement for overlapping bounds, opposite edges and legacy Acrylic helpers to preserve material and input behavior.
+- Animate the panel-only collapse after the configured hover close delay, keeping the toolbar visible. Returning to the closing panel or its tab reverses the slide; zero-duration animations remain immediate.
 - Temporarily raise the toolbar and opened portals during intentional desktop mouse interaction without activating the launcher. Recover a toolbar obscured by Show Desktop on desktop hover and restore normal desktop Z-order when interaction ends. Explicit overlay hotkeys keep their existing behavior.
 - Keep List item highlights symmetric and safely inside the panel silhouette. Preserve the original 5-logical-pixel highlight radius at the 7-pixel default, adapt highlights at larger radii, and keep the effective panel radius consistent across different item counts.
 - Corrected border strokes at Acrylic panel seams to avoid a one-pixel discontinuity.

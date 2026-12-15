@@ -22,7 +22,7 @@ class SettingsWindow {
             this.scroll.AddPage(696,(g)=>AppearancePage.Build(view,s,g))
             this.scroll.AddPage(256,(g)=>CategoriesPage.Build(view,s,g))
             this.scroll.AddPage(490,(g)=>LayoutPage.Build(view,s,g))
-            this.scroll.AddPage(486,(g)=>BehaviorPage.Build(view,s,g))
+            this.scroll.AddPage(512,(g)=>BehaviorPage.Build(view,s,g))
             this.scroll.AddPage(240,(g)=>HotkeysPage.Build(view,s,g))
             this.scroll.AddPage(686,(g)=>ConfigurationPage.Build(view,g))
             for p in this.scroll.pages

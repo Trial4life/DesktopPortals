@@ -4,6 +4,7 @@
         this.palette := settings.Palette(), this.settings := settings, this.name := tab.name
         this.items := items, this.onLaunch := onLaunch, this.pages := Map(), this.page := 1, this.hover := 0
         this.animating := false, this.animStart := 0, this.visibleHeight := 0, this.dropMarker := 0
+        this.closing := false, this.animFrom := 0
         this.updating := false, this.rendering := false, this.disposed := false, this.revision := 0
         this.gui.OnEvent("ContextMenu", onContext)
         this.dropTarget := 0
@@ -303,21 +304,46 @@
                 this.Render()
         }
     }
+    BeginClose(now) {
+        if this.closing
+            return true
+        if !this.settings.animatePortalClosing || this.settings.animationMs<=0 || this.visibleHeight<=1
+            return false
+        this.closing := true, this.animating := true
+        this.animStart := now, this.animFrom := this.visibleHeight
+        this.SetHover(0)
+        return true
+    }
+    ResumeOpening(now) {
+        if !this.closing
+            return
+        ; Reverse from the currently presented crop, not a fresh 1px frame.
+        this.closing := false, this.animFrom := this.visibleHeight
+        this.animStart := now, this.animating := this.visibleHeight<this.height
+    }
     Advance(now) {
         if !this.animating
-            return
+            return this.closing
         elapsed := now-this.animStart
-        n := PortalLayout.EaseHeight(this.height,elapsed,this.settings.animationMs)
+        if this.closing || this.animFrom {
+            target := this.closing ? 1 : this.height
+            progress := PortalLayout.EaseProgress(elapsed,this.settings.animationMs)
+            n := Max(1,Min(this.height,Round(this.animFrom+(target-this.animFrom)*progress)))
+        } else
+            n := PortalLayout.EaseHeight(this.height,elapsed,this.settings.animationMs)
         if n!=this.visibleHeight {
             this.visibleHeight := n
             this.PresentFrame()
         }
         if elapsed>=this.settings.animationMs
             this.animating := false
+        ; The application owns the final Hide and toolbar join reset.
+        ; Also finish a close if the cropped presentation fell back to full size.
+        return this.closing && !this.animating
     }
     SetRevealHeight(n) {
-        ; The application drives the reverse slide during a visibility transition.
-        this.animating := false
+        ; A whole-toolbar visibility transition takes over any panel-only slide.
+        this.animating := false, this.closing := false, this.animFrom := 0
         n := Max(1,Min(this.height,n))
         if n!=this.visibleHeight {
             this.visibleHeight := n
@@ -325,12 +351,14 @@
         }
     }
     FinishAnimation() {
+        this.closing := false, this.animFrom := 0
         if this.animating {
             this.animating := false, this.visibleHeight := this.height
             this.PresentFrame()
         }
     }
     Show(animate := true) {
+        this.closing := false, this.animFrom := 0
         this.animating := animate && this.settings.animationMs>0
         this.animStart := A_TickCount, this.visibleHeight := this.animating?1:this.height
         this.PresentFrame()
@@ -344,6 +372,7 @@
         if this.backdrop
             this.backdrop.Hide()
         this.gui.Hide()
+        this.closing := false, this.animFrom := 0
         this.animating := false, this.visibleHeight := this.height
         this.SetDropMarker(0)
         this.SetHover(0)

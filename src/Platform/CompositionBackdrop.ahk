@@ -111,7 +111,7 @@ class CompositionBackdrop {
     __New(settings,front) {
         this.settings := settings, this.foreground := front
         this.failed := false, this.disposed := false, this.gui := 0, this.hwnd := 0
-        this.target := 0, this.refs := [], this.bar := 0, this.panel := 0
+        this.target := 0, this.refs := [], this.bar := 0, this.panels := Map()
         this.regionKey := "", this.visible := false
         this.lastError := "", this.backend := "Composition"
         this.traceEnabled := false
@@ -169,7 +169,7 @@ class CompositionBackdrop {
         host := this.Out(this.runtime.comp3,6)
         this.brush := this.QI(host,"{AB0D7608-30C0-40E9-B568-B60A6BD1FB46}")
         ; One host sprite and one continuous tint sprite, both clipped by the
-        ; exact same union HRGN. The two foregrounds supply input/text/icons,
+        ; exact same union HRGN. The foregrounds supply input/text/icons,
         ; not the visible material tint. This matches the lab's separation.
         this.baseHostVisual := this.AddMaterialSprite(this.brush)
         rgb := Integer("0x" this.settings.Palette().bg)
@@ -211,7 +211,7 @@ class CompositionBackdrop {
     InitAA(tintBrush,opacity) {
         c5 := this.QI(this.runtime.comp,"{48EA31AD-7FCD-4076-A79C-90CC4B852C9B}")
         c6 := this.QI(this.runtime.comp,"{7A38B2BD-CEC8-4EEB-830F-D8D07AEDEBC3}")
-        Loop 2 {
+        Loop 3 {
             parent := this.AddAAContainer(this.children,true)
             group := {visual:parent.visual,clips:[]}
             this.aaGroups.Push(group)
@@ -305,9 +305,10 @@ class CompositionBackdrop {
     static PiecesOverlap(a,b) {
         return a && b && a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.n && b.y<a.y+a.n
     }
-    ApplyAA(bar,panel) {
+    ApplyAA(bar,panel,other := 0) {
         this.ApplyAAGroup(this.aaGroups[1],bar)
         this.ApplyAAGroup(this.aaGroups[2],panel)
+        this.ApplyAAGroup(this.aaGroups[3],other)
         if !this.aaActive {
             ComCall(19,this.baseHostVisual,"UChar",0)
             ComCall(19,this.baseTintVisual,"UChar",0)
@@ -321,12 +322,12 @@ class CompositionBackdrop {
         ComCall(19,this.baseTintVisual,"UChar",1)
         this.aaActive := false
     }
-    SelectAA(bar,panel) {
+    SelectAA(bar,panel,other := 0) {
         if !this.aaEnabled
             return false
         ; The visual groups must not overlap (double tint). The normal
         ; layout is adjacent. A constrained/overlapping frame uses baseline.
-        if CompositionBackdrop.PiecesOverlap(bar,panel) {
+        if CompositionBackdrop.PiecesOverlap(bar,panel) || CompositionBackdrop.PiecesOverlap(bar,other) || CompositionBackdrop.PiecesOverlap(panel,other) {
             if this.aaActive
                 this.RestoreBaseVisuals()
             if this.aaLastMode!="overlap"
@@ -335,7 +336,7 @@ class CompositionBackdrop {
             return false
         }
         try {
-            this.ApplyAA(bar,panel)
+            this.ApplyAA(bar,panel,other)
             if this.aaLastMode!="active"
                 this.Trace("AA active: conservative HRGN + geometric clips")
             this.aaLastMode := "active"
@@ -469,12 +470,12 @@ class CompositionBackdrop {
             this.HidePanel(front)
             return
         }
-        this.panel := CompositionBackdrop.Piece(front,x,y,w,h,n,sourceY,this.settings,snapped,join,radiusOverride)
+        this.panels[front] := CompositionBackdrop.Piece(front,x,y,w,h,n,sourceY,this.settings,snapped,join,radiusOverride)
         this.Update()
     }
     HidePanel(front) {
-        if this.panel && this.panel.front=front {
-            this.panel := 0
+        if this.panels.Has(front) {
+            this.panels.Delete(front)
             this.Update()
         }
     }
@@ -488,23 +489,25 @@ class CompositionBackdrop {
                 this.Hide()
                 return
             }
-            p := this.panel
-            if p && !CompositionBackdrop.IsShown(p.front) {
-                this.panel := 0
-                p := 0
-            }
             frontTop := DesktopLayer.Topmost(this.foreground)
-            ; DesktopLayer.Place sets the foreground band first. Never put
-            ; the shared backdrop over an unrelated app or over a foreground.
-            if p && DesktopLayer.Topmost(p.front)!=frontTop
-                p := 0
+            pieces := [], hidden := []
+            for front,piece in this.panels {
+                if !CompositionBackdrop.IsShown(front)
+                    hidden.Push(front)
+                else if DesktopLayer.Topmost(front)=frontTop
+                    pieces.Push(piece)
+            }
+            for front in hidden
+                this.panels.Delete(front)
+            p := pieces.Length>=1 ? pieces[1] : 0
+            other := pieces.Length>=2 ? pieces[2] : 0
             if !this.hwnd
                 this.Init()
-            key := CompositionBackdrop.PieceKey(this.bar) "|" CompositionBackdrop.PieceKey(p)
+            key := CompositionBackdrop.PieceKey(this.bar) "|" CompositionBackdrop.PieceKey(p) "|" CompositionBackdrop.PieceKey(other)
             if key!=this.regionKey {
                 regionStart := A_TickCount
-                useAA := this.SelectAA(this.bar,p)
-                region := CompositionBackdrop.UnionRegion(this.envelope,[this.bar,p],useAA)
+                useAA := this.SelectAA(this.bar,p,other)
+                region := CompositionBackdrop.UnionRegion(this.envelope,[this.bar,p,other],useAA)
                 if !DllCall("User32\SetWindowRgn","Ptr",this.hwnd,"Ptr",region,"Int",1,"Int") {
                     DllCall("Gdi32\DeleteObject","Ptr",region)
                     throw OSError()
@@ -516,6 +519,8 @@ class CompositionBackdrop {
             hwnd := this.hwnd, anchor := this.foreground
             if p
                 anchor := AcrylicBackdrop.LowerAnchor(anchor,p.front)
+            if other
+                anchor := AcrylicBackdrop.LowerAnchor(anchor,other.front)
             if DesktopLayer.Topmost(hwnd)!=frontTop && !DesktopLayer.SetZ(hwnd,frontTop?-1:-2)
                 throw OSError()
             if !CompositionBackdrop.IsShown(hwnd) || DllCall("User32\GetWindow","Ptr",hwnd,"UInt",3,"Ptr")!=anchor {
@@ -540,8 +545,17 @@ class CompositionBackdrop {
     CheckVisibility() {
         if !CompositionBackdrop.IsShown(this.foreground)
             this.Hide()
-        else if this.panel && !CompositionBackdrop.IsShown(this.panel.front)
-            this.HidePanel(this.panel.front)
+        else {
+            hidden := []
+            for front,piece in this.panels
+                if !CompositionBackdrop.IsShown(front)
+                    hidden.Push(front)
+            if hidden.Length {
+                for front in hidden
+                    this.panels.Delete(front)
+                this.Update()
+            }
+        }
     }
     Trace(msg) {
         try OutputDebug("DesktopPortals Composition: " msg)
@@ -565,7 +579,7 @@ class CompositionBackdrop {
         if this.disposed
             return
         this.disposed := true
-        this.bar := 0, this.panel := 0
+        this.bar := 0, this.panels.Clear()
         this.ReleaseSurface()
     }
 }
