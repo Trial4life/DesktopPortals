@@ -75,3 +75,38 @@ class HeldRevealGesture {
         return true
     }
 }
+
+; Temporary promotion after an accepted passive desktop reveal.
+; It never changes the foreground window, consumes keys or adds a timer.
+class DesktopRevealSession {
+    __New() {
+        this.Reset()
+    }
+    Reset() {
+        this.active := false, this.foreground := 0
+        this.lastEngaged := 0, this.buttons := 0
+    }
+    Begin(foreground,now,buttons) {
+        this.active := true, this.foreground := foreground
+        this.lastEngaged := now, this.buttons := buttons
+    }
+    ForegroundChanged(foreground) {
+        ; A transient NULL foreground is not an application switch.
+        return this.active && foreground && foreground!=this.foreground
+    }
+    ShouldRelease(foreground,now,overSurface,inZone,buttons,engaged,grace) {
+        if !this.active
+            return false
+        outsidePress := !overSurface && (buttons & ~this.buttons)
+        this.buttons := buttons
+        if this.ForegroundChanged(foreground)
+            return true
+        if outsidePress && !engaged
+            return true
+        if overSurface || inZone || engaged {
+            this.lastEngaged := now
+            return false
+        }
+        return now-this.lastEngaged>=grace
+    }
+}

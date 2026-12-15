@@ -1,4 +1,4 @@
-# Beta acceptance plan
+﻿# Beta acceptance plan
 
 This is a test procedure, not a statement that all tests have passed. The baseline was accepted by its maintainer on a local Windows configuration (AHK 2.0.31 x64, Windows build 26300 in lab logs). The authoring environment cannot execute Windows/AHK GUI tests. Record results with the exact source tag/commit, Windows build, runtime, monitors, scaling, and GPU. Use a disposable working directory and trusted test shortcuts; never point tests at a real portal archive. Exit the normal launcher first to avoid hotkey and window conflicts.
 
@@ -33,10 +33,10 @@ Run the following separately from the repository root with AutoHotkey v2 x64. Ma
 | Area | Check |
 | --- | --- |
 | Clean launch | Empty writable folder, first portal creation, tray icon; no parse/runtime dialog. Verify assets and restart. |
-| Desktop state | Normal windows occlude the bar, explicit overlay raises it; Esc/outside click/launch demotes. Win+D/taskbar Show Desktop, Win+M, Alt+Tab and repeat reveal without hotkey. |
+| Desktop state | Normal windows occlude the bar, explicit overlay raises it; Esc/outside click/launch demotes overlay. With a normal app still open and desktop exposed at the reveal point, mouse-reveal a hidden toolbar; bar, panel and Acrylic must stay above ordinary windows without changing keyboard focus. Also open a portal from an already visible desktop toolbar; verify it is raised. Switch portals, move away, click outside, Alt+Tab, launch an item, hide/reveal again and verify normal desktop Z-order returns. Repeat with hover/click, auto-hide, pin, animations on/off, both material modes, Win+D/taskbar Show Desktop and Win+M. Verify pre-existing topmost apps remain above passive reveal in the ordinary desktop arrangement. After taskbar Show Desktop and Win+D, test a hidden toolbar and a logically visible but occluded toolbar. For failures launch with `--desktop-layer-trace` and capture `%TEMP%\DesktopPortals-desktop-reveal-r2.log`. |
 | Visibility | Attached/floating, hover/click/hotkey-only reveal, idle/after-launch hide, pin, hold-to-reveal, reverse/repeated transitions. |
 | Portal switches | Small→large, large→small, equal height, cold and cached openings; animation must run fully. Watch for intermittent Acrylic brightness flicker, do not disable animation to hide it. |
-| Acrylic | OFF/ON, theme/custom colors, panel opacity and base tint 0/38/50/100, reset, no shadow/seam, anchored top corners, floating corners. Verify actual blur over text/photo and contrast. Check AA at radii 0/7/8/30/40, border terminal pixels, settings refresh, cross-process click-through and animated portal switches. Compare with `--no-composition-aa`; test fallback and Legacy separately. |
+| Acrylic | OFF/ON, theme/custom colors, panel opacity and base tint 0/38/50/100, reset, no shadow/seam, anchored top corners, floating corners. Verify actual blur over text/photo and contrast. Check AA at radii 0/7/8/15/20, border terminal pixels, settings refresh, cross-process click-through and animated portal switches. Compare with `--no-composition-aa`; test fallback and Legacy separately. |
 | Click-through | In a separate process click/select text/scroll in empty areas and closed-panel area. Verify foreground click, hover, and OLE still work; no full-monitor invisible blocker. |
 | Layout | Grid/List, vertical/horizontal, incomplete rows, pagination, radius extremes, larger panels and screen bounds. |
 | Settings | Primary display, 1366x768 and 1080p at 100%, 125/150% when available, 4K content cap. Vertical-only resize, six pages, native scrollbar only when needed, smooth repaint, labels/controls alignment. Repeat open/close; Save/Cancel and failed init cleanup. |

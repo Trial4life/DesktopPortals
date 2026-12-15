@@ -21,6 +21,7 @@
         this.hiddenPinName := ""
         this.visibilityMotion := 0, this.lastInteraction := A_TickCount
         this.revealGesture := RevealGesture(), this.revealPaused := false
+        this.desktopReveal := DesktopRevealSession()
         this.heldRevealGesture := HeldRevealGesture(), this.holdRevealKeyCached := "", this.holdRevealVK := 0
         this.pressed := 0, this.moveDrag := 0, this.itemPreview := 0
         this.downFn := ObjBindMethod(this,"OnPointerDown")
@@ -71,6 +72,7 @@
         SetTimer(this.watchFn, 2000)
     }
     Build(snapshot := 0) {
+        this.desktopReveal.Reset()
         if !snapshot
             try snapshot := MonitorIdentity.Capture()
         this.ClearItemPreview()
@@ -136,12 +138,51 @@
         ; Both surfaces must enter and leave the overlay together.
         if this.panel
             windows.Push(this.panel.gui.Hwnd)
-        DesktopLayer.Place(windows,this.mode = "Overlay")
+        ; Never re-raise on a later Place call after another app gained focus.
+        if this.desktopReveal.ForegroundChanged(DesktopLayer.RevealForeground()) {
+            DesktopLayer.TraceLine("session","foreground changed during placement")
+            this.desktopReveal.Reset()
+        }
+        DesktopLayer.Place(windows,this.mode = "Overlay",this.mode="Desktop" && this.desktopReveal.active)
         this.toolbar.SyncBackdrop()
         if this.panel
             this.panel.SyncBackdrop()
         this.lastLayer := A_TickCount
         this.lastFg := DllCall("User32\GetForegroundWindow", "Ptr")
+    }
+    BeginDesktopReveal() {
+        if this.mode!="Desktop" || !this.settings.snap || this.desktopReveal.active
+            return false
+        fg := DesktopLayer.RevealForeground()
+        this.desktopReveal.Begin(fg ? fg : -1,A_TickCount,this.MouseButtons())
+        DesktopLayer.TraceLine("session","begin")
+        return true
+    }
+    ReleaseDesktopReveal() {
+        if !this.desktopReveal.active
+            return false
+        this.desktopReveal.Reset()
+        DesktopLayer.TraceLine("session","release")
+        this.Place()
+        return true
+    }
+    UpdateDesktopReveal() {
+        if !this.desktopReveal.active
+            return
+        MouseGetPos(&x,&y,&hwnd)
+        overSurface := hwnd=this.toolbar.gui.Hwnd || (this.panel && hwnd=this.panel.gui.Hwnd)
+        ; Keep the session while crossing from a corner/edge reveal zone to
+        ; the bar, through its animation, or during an established drag.
+        engaged := this.drag || this.moveDrag || ShellDropTarget.Dragging()
+        now := A_TickCount
+        fg := DesktopLayer.RevealForeground()
+        ; Visibility motion keeps the inactivity clock fresh, but an outside
+        ; click or application switch can still release the promotion.
+        if this.visibilityMotion
+            this.desktopReveal.lastEngaged := now
+        inZone := !overSurface && !engaged && !this.visibilityMotion && this.AtDesktopRevealZone(x,y,hwnd)
+        if this.desktopReveal.ShouldRelease(fg,now,overSurface,inZone,this.MouseButtons(),engaged,Max(750,this.settings.closeMs))
+            this.ReleaseDesktopReveal()
     }
     ToggleOverlay() {
         this.FinishVisibilityMotion()
@@ -158,6 +199,7 @@
         this.EnterOverlay()
     }
     EnterOverlay() {
+        this.desktopReveal.Reset()
         if !this.pinned
             this.ClosePanel()
         this.lastInteraction := A_TickCount
@@ -174,6 +216,7 @@
         this.overlayFg := DllCall("User32\GetForegroundWindow","Ptr")
     }
     ToDesktop() {
+        this.desktopReveal.Reset()
         this.ClearItemPreview()
         restore := this.mode="Overlay" && DllCall("User32\GetForegroundWindow","Ptr")=this.toolbar.gui.Hwnd
         this.drag := 0, this.pressed := 0, this.moveDrag := 0
@@ -245,6 +288,7 @@
             this.visibilityMotion := {phase:"BarOut",target:target,start:A_TickCount,from:this.toolbar.visibleHeight,duration:duration,restoreFg:restoreFg}
     }
     HideNow(target, restoreFg := 0) {
+        this.desktopReveal.Reset()
         this.visibilityMotion := 0
         this.mode := target
         this.toolbar.Hide()
@@ -256,12 +300,16 @@
         this.overlayPrevious := 0
         this.ResetRevealGesture()
     }
-    RevealAuto(animate := true) {
-        ; Mouse reveal applies to all hidden states, independently of idle hide.
+    RevealAuto(animate := true, mouseReveal := false) {
+        ; Only PollReveal supplies mouseReveal after a valid desktop gesture.
+        ; Programmatic restores and explicit hotkeys retain their own policy.
         if !this.IsHidden()
             return
         this.mode := "Desktop"
         this.lastInteraction := A_TickCount
+        this.desktopReveal.Reset()
+        if mouseReveal
+            this.BeginDesktopReveal()
         ; SWP_SHOWWINDOW alone cannot reliably restore an iconic HWND.
         ; Restore without activation before applying the existing crop.
         if DllCall("User32\IsIconic","Ptr",this.toolbar.gui.Hwnd,"Int")
@@ -379,8 +427,10 @@
         }
         MouseGetPos(&x,&y,&hwnd)
         inside := this.AtDesktopRevealZone(x,y,hwnd)
+        if DesktopLayer.TraceEnabled() && this.AtHeldRevealZone(x,y)
+            DesktopLayer.TraceLine("poll","mode=" this.mode " method=" this.settings.revealMethod " inside=" inside " hit=" DesktopLayer.ClassName(hwnd) " fg=" DesktopLayer.ClassName(DllCall("User32\GetForegroundWindow","Ptr")))
         if this.revealGesture.Sample(this.settings.revealMethod,inside,(this.MouseButtons()&1)!=0,x,y,Max(1,Round(6*this.toolbar.scale)))
-            this.RevealAuto()
+            this.RevealAuto(true,true)
     }
     UpdateIdleState(now, engaged) {
         if !this.settings.snap || !this.settings.autoHideToolbar || this.IsHidden() || this.visibilityMotion
@@ -431,12 +481,16 @@
         if this.busy || this.menuOpen || this.settingsView || ShellDropTarget.pending {
             ; Do not inherit cursor movement across a suspended input session.
             ; A reentrant timer tick alone must not disturb the outer sample.
-            if !this.busy
+            if !this.busy {
                 this.heldRevealGesture.Reset()
+                if this.desktopReveal.active
+                    this.desktopReveal.lastEngaged := A_TickCount
+            }
             ; Even while Settings/menus suspend normal hover polling, release
             ; a shell-band promotion when a non-shell window becomes foreground.
             if !this.busy && this.mode="Desktop" && this.toolbar && DesktopLayer.Topmost(this.toolbar.gui.Hwnd)
-                && !DesktopLayer.DesktopContext(DllCall("User32\GetForegroundWindow","Ptr")) {
+                && (this.desktopReveal.ForegroundChanged(DesktopLayer.RevealForeground())
+                    || (!this.desktopReveal.active && !DesktopLayer.DesktopContext(DllCall("User32\GetForegroundWindow","Ptr")))) {
                 this.busy := true
                 try this.Place()
                 finally this.busy := false
@@ -450,6 +504,7 @@
         try {
             if this.PollHeldReveal()
                 return
+            this.UpdateDesktopReveal()
             if this.IsHidden() && !this.visibilityMotion && (!this.settings.snap || this.settings.revealMethod="Shortcut")
                 return
             if this.visibilityMotion {
@@ -467,6 +522,41 @@
     MouseButtons() {
         return (DllCall("User32\GetAsyncKeyState","Int",1,"Short")&0x8000?1:0) | (DllCall("User32\GetAsyncKeyState","Int",2,"Short")&0x8000?2:0)
     }
+    RecoverDesktopReveal(x,y,hwnd) {
+        ; Show Desktop can obscure a logically visible toolbar without changing
+        ; our application mode. Recover only on a real desktop hover gesture.
+        if this.mode!="Desktop" || this.desktopReveal.active || this.settings.revealMethod!="Hover"
+            return false
+        inside := this.AtDesktopRevealZone(x,y,hwnd)
+        front := this.toolbar.gui.Hwnd
+        if DesktopLayer.TraceEnabled() && this.AtHeldRevealZone(x,y)
+            DesktopLayer.TraceLine("visible-poll","inside=" inside " hit=" DesktopLayer.ClassName(hwnd) " fg=" DesktopLayer.ClassName(DllCall("User32\GetForegroundWindow","Ptr")) " cloak=" DesktopLayer.Cloaked(front))
+        if !inside || this.MouseButtons() || ShellDropTarget.Dragging()
+            return false
+        visible := DllCall("User32\IsWindowVisible","Ptr",front,"Int")
+        iconic := DllCall("User32\IsIconic","Ptr",front,"Int")
+        covered := DesktopLayer.CoveringDesktop(front)
+        if DesktopLayer.TraceEnabled()
+            DesktopLayer.TraceLine("visible-hover","hit=" DesktopLayer.ClassName(hwnd) " visible=" visible " iconic=" iconic " covered=" (covered!=0) " cloak=" DesktopLayer.Cloaked(front))
+        ; The snapped toolbar's top edge is square. A real desktop hit well
+        ; inside that strip is also evidence of occlusion, even when the
+        ; centre-point Z-order probe cannot see a shell-cloaked window.
+        hitExpectedSurface := x>=this.toolbar.x+2 && x<this.toolbar.x+this.toolbar.width-2
+            && y>=this.toolbar.y && y<this.toolbar.y+Min(this.toolbar.visibleHeight,Round(8*this.toolbar.scale))
+        if !DesktopLayer.NeedsDesktopRecovery(visible,iconic,covered,hitExpectedSurface)
+            return false
+        DesktopLayer.TraceLine("recover","visible=" visible " iconic=" iconic " covered=" (covered!=0))
+        this.BeginDesktopReveal()
+        if iconic || !visible {
+            if iconic
+                DllCall("User32\ShowWindow","Ptr",front,"Int",4)
+            this.toolbar.ShowFrame()
+            if this.pinned && this.panel
+                this.panel.Show(false)
+        }
+        this.Place()
+        return true
+    }
     TickCore() {
         if this.drag && this.drag.kind="item" && GetKeyState("Escape","P") {
             drag := this.drag, this.drag := 0
@@ -483,6 +573,11 @@
         }
         fg := DllCall("User32\GetForegroundWindow", "Ptr")
         if this.mode = "Desktop" {
+            if !this.desktopReveal.active && this.settings.snap && this.settings.revealMethod="Hover" {
+                MouseGetPos(&rx,&ry,&rh)
+                if this.RecoverDesktopReveal(rx,ry,rh)
+                    return
+            }
             if DesktopLayer.DesktopContext(fg) && (DllCall("User32\IsIconic","Ptr",this.toolbar.gui.Hwnd,"Int") || !DllCall("User32\IsWindowVisible","Ptr",this.toolbar.gui.Hwnd,"Int")) {
                 if !this.pinned
                     this.ClosePanel()
@@ -585,8 +680,11 @@
                 this.candidate := index
                 this.entered := now
             }
-            if index != this.openIndex && now-this.entered >= this.settings.hoverMs
+            if index != this.openIndex && now-this.entered >= this.settings.hoverMs {
+                if this.mode="Desktop" && !buttons && !ShellDropTarget.Dragging()
+                    this.BeginDesktopReveal()
                 this.OpenPanel(index)
+            }
         } else {
             this.candidate := 0
             if isPanel
@@ -940,6 +1038,8 @@
             this.repo.Launch(path)
             if hideAfter && !this.IsHidden()
                 this.BeginVisibilityHide("Hidden")
+            else
+                this.ReleaseDesktopReveal()
             return true
         } catch as err {
             MsgBox(err.Message,"DesktopPortals","Icon!")
@@ -1362,6 +1462,7 @@
         }
     }
     OpenSettings() {
+        this.ReleaseDesktopReveal()
         area := SettingsDialogLayout.PrimaryArea()
         if this.drag && this.drag.kind="item" {
             drag := this.drag, this.drag := 0

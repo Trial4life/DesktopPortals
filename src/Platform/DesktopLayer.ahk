@@ -1,7 +1,7 @@
 ﻿class DesktopLayer {
     ; Backdrop helper windows are not desktop anchors.
     static backdrops := Map()
-    static Place(windows, overlay := false) {
+    static Place(windows, overlay := false, mouseReveal := false) {
         if overlay {
             for hwnd in windows
                 this.SetZ(hwnd, -1) ; HWND_TOPMOST
@@ -11,11 +11,11 @@
         ; Follow that band only in shell context; never activate the launcher.
         fg := DllCall("User32\GetForegroundWindow","Ptr")
         shellContext := this.DesktopContext(fg)
-        target := this.FindAnchor(windows,shellContext)
+        target := mouseReveal ? this.RevealAnchor(windows) : this.FindAnchor(windows,shellContext)
         this.ApplyAnchor(windows,target)
         ; Explorer can expose a different WorkerW/Progman from the icon host.
         ; Repair only when that actual desktop window is above our toolbar.
-        if shellContext {
+        if shellContext && !mouseReveal {
             covered := this.CoveringDesktop(windows[1])
             if covered {
                 repair := this.AnchorFor(windows,covered,true)
@@ -27,6 +27,30 @@
         }
         this.Trace(windows[1],fg,target)
     }
+    static RevealAnchor(windows) {
+        ; Use the bottom of the topmost band, unless a raised Explorer desktop
+        ; is encountered first. Keep unrelated topmost windows above us where
+        ; the desktop order allows it. No HWND_TOP foreground permission needed.
+        previous := 0
+        hwnd := DllCall("User32\GetTopWindow","Ptr",0,"Ptr")
+        Loop 2048 {
+            if !hwnd || !this.Topmost(hwnd)
+                break
+            if !this.IsExcluded(hwnd,windows) {
+                if DllCall("User32\IsWindowVisible","Ptr",hwnd,"Int") && this.IsDesktopWindow(hwnd)
+                    break
+                previous := hwnd
+            }
+            hwnd := DllCall("User32\GetWindow","Ptr",hwnd,"UInt",2,"Ptr")
+        }
+        return this.RevealBand(previous)
+    }
+    static RevealBand(previousTop) {
+        return {after:previousTop ? previousTop : -1,topmost:true,found:true}
+    }
+    static NeedsDesktopRecovery(visible,iconic,covered,hitExpectedSurface := false) {
+        return !visible || iconic || covered || hitExpectedSurface
+    }
     static ApplyAnchor(windows,target) {
         for hwnd in windows {
             top := this.Topmost(hwnd)
@@ -36,7 +60,10 @@
                 this.SetZ(hwnd,-2) ; HWND_NOTOPMOST
         }
         for hwnd in windows
-            this.SetZ(hwnd,target.after)
+            if !this.SetZ(hwnd,target.after) {
+                err := A_LastError
+                this.TraceLine("SetZ failure","after=" target.after " error=" err)
+            }
     }
     static Topmost(hwnd) {
         return (DllCall("User32\GetWindowLongPtrW","Ptr",hwnd,"Int",-20,"Ptr")&8)!=0
@@ -124,27 +151,44 @@
     static DesktopContext(fg) {
         return !fg || this.IsDesktopWindow(fg) || RegExMatch(this.ClassName(fg),"^(Shell_TrayWnd|Shell_SecondaryTrayWnd)$")!=0
     }
-    static Trace(hwnd,fg,target) {
-        ; Opt-in, local and no window titles or user data. Log only changes.
-        static enabled := false, checked := false, last := ""
+    static RevealForeground() {
+        fg := DllCall("User32\GetForegroundWindow","Ptr")
+        ; Treat Explorer desktop/taskbar changes as one shell context. A
+        ; transient NULL is left as NULL for the session's existing policy.
+        return fg && this.DesktopContext(fg) ? -1 : fg
+    }
+    static Cloaked(hwnd) {
+        cloak := Buffer(4,0)
+        hr := DllCall("Dwmapi\DwmGetWindowAttribute","Ptr",hwnd,"UInt",14,"Ptr",cloak,"UInt",4,"Int")
+        return hr=0 ? NumGet(cloak,0,"UInt") : -1
+    }
+    static TraceEnabled() {
+        static enabled := false, checked := false
         if !checked {
             checked := true
             for arg in A_Args
                 if arg="--desktop-layer-trace"
                     enabled := true
         }
-        if !enabled
+        return enabled
+    }
+    static TraceLine(kind,state) {
+        static last := Map()
+        if !this.TraceEnabled()
             return
-        cloak := Buffer(4,0)
-        hr := DllCall("Dwmapi\DwmGetWindowAttribute","Ptr",hwnd,"UInt",14,"Ptr",cloak,"UInt",4,"Int")
+        if !last.Has(kind) || last[kind]!=state {
+            last[kind] := state
+            try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " " kind " " state "`n", A_Temp "\DesktopPortals-desktop-reveal-r2.log","UTF-8")
+        }
+    }
+    static Trace(hwnd,fg,target) {
+        if !this.TraceEnabled()
+            return
         state := "fg=" this.ClassName(fg) " target=" target.after " found=" target.found " requestedTop=" target.topmost
             . " actualTop=" this.Topmost(hwnd) " iconic=" DllCall("User32\IsIconic","Ptr",hwnd,"Int")
-            . " visible=" DllCall("User32\IsWindowVisible","Ptr",hwnd,"Int") " cloak=" (hr=0?NumGet(cloak,0,"UInt"):-1)
+            . " visible=" DllCall("User32\IsWindowVisible","Ptr",hwnd,"Int") " cloak=" this.Cloaked(hwnd)
             . " desktopCover=" this.CoveringDesktop(hwnd)
-        if state!=last {
-            last := state
-            try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " " state "`n", A_Temp "\DesktopPortals-0.2.70-desktop.log","UTF-8")
-        }
+        this.TraceLine("place",state)
     }
     static Round(hwnd) {
         pref := Buffer(4, 0)

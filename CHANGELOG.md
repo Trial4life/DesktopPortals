@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
@@ -9,6 +9,7 @@ All notable changes to public DesktopPortals releases are documented here. Priva
 - Restored the default corner radius to 7 logical pixels. Reduced the selectable range to 0–20 logical pixels; previously saved values above 20 are clamped on load. List panels also cap their effective radius according to the row height, without changing the saved preference.
 
 ### Fixed
+- Temporarily raise the toolbar and opened portals during intentional desktop mouse interaction without activating the launcher. Recover a toolbar obscured by Show Desktop on desktop hover and restore normal desktop Z-order when interaction ends. Explicit overlay hotkeys keep their existing behavior.
 - Keep List item highlights symmetric and safely inside the panel silhouette. Preserve the original 5-logical-pixel highlight radius at the 7-pixel default, adapt highlights at larger radii, and keep the effective panel radius consistent across different item counts.
 - Corrected border strokes at Acrylic panel seams to avoid a one-pixel discontinuity.
 - Prevent accidental hold-to-reveal activation while typing with the pointer parked in the reveal zone. Require at least 3 DPI-scaled logical pixels of mouse movement while the reveal key is held. Stationary key presses no longer keep the toolbar awake.

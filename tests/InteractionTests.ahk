@@ -47,6 +47,18 @@ class RecordingRepository extends PortalRepository {
 Topmost(hwnd) {
     return (DllCall("User32\GetWindowLongPtrW","Ptr",hwnd,"Int",-20,"Ptr")&8)!=0
 }
+; Return true when a is above b in the native top-level Z-order.
+AboveWindow(a,b) {
+    hwnd := DllCall("User32\GetTopWindow","Ptr",0,"Ptr")
+    Loop 2048 {
+        if !hwnd || hwnd=b
+            return false
+        if hwnd=a
+            return true
+        hwnd := DllCall("User32\GetWindow","Ptr",hwnd,"UInt",2,"Ptr")
+    }
+    return false
+}
 root := A_Temp "\DesktopPortals-interaction-" DllCall("Kernel32\GetCurrentProcessId","UInt") "-" A_TickCount
 if DirExist(root)
     throw Error("Test directory already exists.")
@@ -193,6 +205,52 @@ try {
     Assert(app.mode="Hidden","explicit hide works with auto-hide disabled")
     app.RevealAuto(false)
     Assert(app.mode="Desktop" && !Topmost(app.toolbar.gui.Hwnd),"mouse reveal can restore explicit hide independently of idle hide")
+    ; Exercise the accepted mouse reveal path with an ordinary overlapping
+    ; non-activating window. Do not rely on the current cursor position.
+    cover := Gui("-Caption +ToolWindow +E0x08000000 -DPIScale","DesktopPortals test cover")
+    try {
+        app.ToggleHidden()
+        cover.Show(Format("NA x{} y{} w{} h200",app.toolbar.x,app.toolbar.y,app.toolbar.width))
+        DesktopLayer.SetZ(cover.Hwnd,0)
+        fgBefore := DllCall("User32\GetForegroundWindow","Ptr")
+        app.RevealAuto(false,true)
+        Assert(app.mode="Desktop" && app.desktopReveal.active,"accepted mouse reveal creates a temporary desktop session")
+        app.OpenPanel(1,false)
+        Assert(AboveWindow(app.toolbar.gui.Hwnd,cover.Hwnd) && AboveWindow(app.panel.gui.Hwnd,cover.Hwnd),"bar and panel both above the ordinary cover")
+        app.OpenPanel(2,false), app.Place()
+        Assert(app.desktopReveal.active && AboveWindow(app.panel.gui.Hwnd,cover.Hwnd),"portal switch and repeated placement retain temporary promotion")
+        Assert(DllCall("User32\GetForegroundWindow","Ptr")=fgBefore,"mouse reveal does not activate the launcher")
+        Assert(Topmost(app.toolbar.gui.Hwnd) && Topmost(app.panel.gui.Hwnd),"temporary reveal enters topmost band")
+        DesktopLayer.SetZ(cover.Hwnd,-1), app.Place()
+        ; A raised desktop can precede the cover; ordinarily the cover must
+        ; remain above the temporarily promoted launcher.
+        if DesktopLayer.RevealAnchor([app.toolbar.gui.Hwnd,app.panel.gui.Hwnd]).after=cover.Hwnd
+            Assert(AboveWindow(cover.Hwnd,app.panel.gui.Hwnd),"preceding topmost cover retains priority")
+        DesktopLayer.SetZ(cover.Hwnd,-2), app.Place()
+        app.ReleaseDesktopReveal()
+        Assert(!app.desktopReveal.active && app.mode="Desktop" && app.openIndex=2,"release restores desktop policy without closing the portal")
+        ; The real shell can temporarily occupy the topmost band; test the
+        ; relative ordinary-band demotion only with an ordinary desktop.
+        target := DesktopLayer.FindAnchor([app.toolbar.gui.Hwnd,app.panel.gui.Hwnd],DesktopLayer.DesktopContext(fgBefore))
+        if target.found && !target.topmost && target.after!=0
+            Assert(AboveWindow(cover.Hwnd,app.toolbar.gui.Hwnd) && AboveWindow(cover.Hwnd,app.panel.gui.Hwnd),"ordinary cover is again above the desktop surfaces")
+        app.ClosePanel()
+        ; Visible toolbar can start a new session from a real hovered tab.
+        Assert(app.BeginDesktopReveal(),"visible desktop toolbar can begin promotion")
+        app.OpenPanel(1,false)
+        Assert(app.desktopReveal.active && AboveWindow(app.panel.gui.Hwnd,cover.Hwnd),"visible toolbar panel promotion covers ordinary app")
+        app.ReleaseDesktopReveal()
+        app.ClosePanel()
+        app.ToggleHidden(), app.RevealAuto(false,true)
+        app.ToggleOverlay()
+        Assert(app.mode="Overlay" && !app.desktopReveal.active,"explicit overlay replaces mouse reveal session")
+        app.ToDesktop()
+        app.ToggleHidden(), app.RevealAuto(false,true)
+        app.ToggleHidden()
+        Assert(app.IsHidden() && !app.desktopReveal.active,"hide resets temporary promotion")
+        app.RevealAuto(false)
+        Assert(!app.desktopReveal.active,"programmatic restore never promotes")
+    } finally cover.Destroy()
     ; Floating mode preserves stored choices but suspends all automatic hiding.
     app.settings.autoHideToolbar := 1, app.settings.hideAfterLaunch := 1
     app.settings.snap := 0, app.settings.autoHideMs := 1000
