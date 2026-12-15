@@ -4,7 +4,12 @@ All notable changes to public DesktopPortals releases are documented here. Priva
 
 ## [Unreleased]
 
+### Changed
+- Antialiased Acrylic corners using Composition geometric clips and conservative window regions. Preserve the shared material, with pixel-centre region fallback if geometric clipping is unavailable or foreground bounds overlap. Non-Acrylic rendering is unchanged.
+- Restored the default corner radius to 7 logical pixels. Explicitly saved values are preserved.
+
 ### Fixed
+- Corrected border strokes at Acrylic panel seams to avoid a one-pixel discontinuity.
 - Prevent accidental hold-to-reveal activation while typing with the pointer parked in the reveal zone. Require at least 3 DPI-scaled logical pixels of mouse movement while the reveal key is held. Stationary key presses no longer keep the toolbar awake.
 
 ## [0.3.0-beta.2]

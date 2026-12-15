@@ -76,7 +76,7 @@ class LayeredCanvas {
     Fill(x,y,w,h,color) {
         DllCall("Gdiplus\GdipFillRectangleI","Ptr",this.g,"Ptr",this.Brush(color),"Int",x,"Int",y,"Int",w,"Int",h)
     }
-    Surface(settings,palette,snapped := false,join := 0,shade := 0) {
+    Surface(settings,palette,snapped := false,join := 0,shade := 0,aaBorder := false) {
         this.Clear()
         radius := settings.rounded ? Round((settings.HasOwnProp("radius")?settings.radius:10)*A_ScreenDPI/96) : 0
         w := this.width, h := this.height
@@ -149,7 +149,11 @@ class LayeredCanvas {
                     } finally DllCall("Gdiplus\GdipResetClip","Ptr",this.g)
                 }
             }
-            if settings.border {
+            if settings.border && aaBorder {
+                ; Experiment 02: use a real half-pixel inset centreline rather
+                ; than asking GDI+ to align a stroke on the bitmap boundary.
+                this.DrawInsetBorder(outline,{tl:tl,tr:tr,bl:bl,br:br},join)
+            } else if settings.border {
                 ; Draw an inset border, excluding the common edge between windows.
                 LayeredCanvas.Check(DllCall("Gdiplus\GdipCreatePen1","UInt",outline,"Float",1,"Int",2,"Ptr*",&pen,"Int"))
                 if join && join.end>join.start {
@@ -165,6 +169,74 @@ class LayeredCanvas {
             if pen
                 DllCall("Gdiplus\GdipDeletePen","Ptr",pen)
             DllCall("Gdiplus\GdipDeletePath","Ptr",shape)
+        }
+    }
+    ; The centreline is offset by half the 1px stroke width. Keep the
+    ; original outer corner centres, reducing each radius by half a pixel.
+    ; For a joined edge, walk the remaining perimeter as one open path;
+    ; do not erase a strip that can cut the adjacent vertical strokes.
+    static InsetBorderSegments(w,h,c,join := 0) {
+        l := .5, t := .5, right := w-.5, bottom := h-.5
+        tl := Max(0,c.tl-.5), tr := Max(0,c.tr-.5)
+        bl := Max(0,c.bl-.5), br := Max(0,c.br-.5)
+        parts := [["line",l+tl,t,right-tr,t], ["arc",right-2*tr,t,2*tr,2*tr,270],
+            ["line",right,t+tr,right,bottom-br], ["arc",right-2*br,bottom-2*br,2*br,2*br,0],
+            ["line",right-br,bottom,l+bl,bottom], ["arc",l,bottom-2*bl,2*bl,2*bl,90],
+            ["line",l,bottom-bl,l,t+tl], ["arc",l,t,2*tl,2*tl,180]]
+        if !join || join.end<=join.start
+            return {parts:parts,closed:true}
+        edge := join.edge="top" ? 1 : 5
+        line := parts[edge]
+        lo := Min(line[2],line[4]), hi := Max(line[2],line[4])
+        start := Max(lo,Min(hi,join.start)), finish := Max(lo,Min(hi,join.end))
+        if finish<=start
+            return {parts:parts,closed:true}
+        y := line[3], topEdge := edge=1
+        ; A flat pen cap on an open vertical segment ending at y=.5 or
+        ; h-.5 leaves the seam pixel only partly covered. If the omitted
+        ; horizontal edge reaches a square side, extend that vertical
+        ; centreline to the actual bitmap boundary. Partial joins retain
+        ; their original horizontal endpoints; no stroke crosses the seam.
+        if topEdge {
+            if finish=right && !tr
+                parts[3][3] := 0
+            if start=l && !tl
+                parts[7][5] := 0
+        } else {
+            if start=l && !bl
+                parts[7][3] := h
+            if finish=right && !br
+                parts[3][5] := h
+        }
+        after := topEdge ? finish : start, before := topEdge ? start : finish
+        result := [["line",after,y,line[4],y]]
+        Loop 7
+            result.Push(parts[Mod(edge-1+A_Index,8)+1])
+        result.Push(["line",line[2],y,before,y])
+        return {parts:result,closed:false}
+    }
+    DrawInsetBorder(color,c,join := 0) {
+        if this.width<2 || this.height<2
+            return
+        path := 0, pen := 0
+        geometry := LayeredCanvas.InsetBorderSegments(this.width,this.height,c,join)
+        LayeredCanvas.Check(DllCall("Gdiplus\GdipCreatePath","Int",0,"Ptr*",&path,"Int"))
+        try {
+            for seg in geometry.parts {
+                if seg[1]="arc" {
+                    if seg[4]>0
+                        this.Arc(path,seg[2],seg[3],seg[4],seg[5],seg[6])
+                } else if seg[2]!=seg[4] || seg[3]!=seg[5]
+                    this.Line(path,seg[2],seg[3],seg[4],seg[5])
+            }
+            if geometry.closed
+                LayeredCanvas.Check(DllCall("Gdiplus\GdipClosePathFigure","Ptr",path,"Int"))
+            LayeredCanvas.Check(DllCall("Gdiplus\GdipCreatePen1","UInt",color,"Float",1,"Int",2,"Ptr*",&pen,"Int"))
+            LayeredCanvas.Check(DllCall("Gdiplus\GdipDrawPath","Ptr",this.g,"Ptr",pen,"Ptr",path,"Int"))
+        } finally {
+            if pen
+                DllCall("Gdiplus\GdipDeletePen","Ptr",pen)
+            DllCall("Gdiplus\GdipDeletePath","Ptr",path)
         }
     }
     BorderColor(settings,palette) {

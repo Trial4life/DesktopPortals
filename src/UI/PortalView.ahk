@@ -134,7 +134,7 @@
                 shade.overlay := true
             }
         }
-        c.Surface(this.settings,this.palette,false,this.join,shade)
+        c.Surface(this.settings,this.palette,false,this.join,shade,CompositionBackdrop.WantsAA(this.backdrop))
         for i,tile in this.pages[this.page] {
             drawSize := Min(this.iconPx,this.cellW)
             if this.listMode {

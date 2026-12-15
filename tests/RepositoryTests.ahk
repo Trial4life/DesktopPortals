@@ -35,7 +35,7 @@ try {
     ordered := repo.Ordered(["Work", "Browsers"])
     Assert(ordered[1] = "Work" && ordered[3] = "Archive", "new folders appended")
     s := SettingsStore(root)
-    Assert(s.theme="Light" && s.color="" && s.Palette().bg="BECCDE" && s.hoverMs=50 && s.closeMs=150 && s.separators=1 && s.radius=8 && s.opacity=75 && s.iconSize=32 && !s.border && s.headerHeight=30 && s.alignment="Center" && s.offsetX=0,"new defaults")
+    Assert(s.theme="Light" && s.color="" && s.Palette().bg="BECCDE" && s.hoverMs=50 && s.closeMs=150 && s.separators=1 && s.radius=7 && s.opacity=75 && s.iconSize=32 && !s.border && s.headerHeight=30 && s.alignment="Center" && s.offsetX=0,"new defaults")
     Assert(repo.HasContents("Work"),"nonempty folder detected")
     Assert(!repo.HasContents("Other"),"empty folder detected")
     rejected := false
@@ -100,7 +100,7 @@ try {
         Assert(SettingsStore(root).radius=savedRadius,"explicit corner radius preserved")
     }
     IniDelete(r.path,"Appearance","CornerRadius")
-    Assert(SettingsStore(root).radius=8,"missing corner radius uses new default")
+    Assert(SettingsStore(root).radius=7,"missing corner radius uses new default")
     MsgBox("PASS: repository and settings checks.", "DesktopPortals tests")
 } finally DirDelete(root, true)
 ExitApp()

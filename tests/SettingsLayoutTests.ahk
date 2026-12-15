@@ -186,7 +186,7 @@ try {
     Assert(backdropRect.top-chooseRect.bottom>=8, "gap below text color button")
     ; Check initial labels and integer slider bounds using native trackbar messages.
     for spec in [[view.opacity,view.opacityLabel,"Panel opacity (75%)",0,100],
-        [view.radius,view.radiusLabel,"Corner radius (8 px)",0,40],
+        [view.radius,view.radiusLabel,"Corner radius (7 px)",0,40],
         [view.headerHeight,view.headerHeightLabel,"Header height (30 px)",24,64]] {
         Assert(spec[2].Text=spec[3], "initial slider label")
         Assert(DllCall("User32\SendMessageW","Ptr",spec[1].Hwnd,"UInt",0x401,"Ptr",0,"Ptr",0,"Ptr")=spec[4], "slider minimum")

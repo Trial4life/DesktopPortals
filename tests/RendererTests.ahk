@@ -34,6 +34,34 @@ try {
     palette.sharedTint := false
     c.Surface(settings,palette)
     Assert(Abs(AlphaAt(c,50,40)-128)<=1,"fallback restores normal foreground tint")
+    ; Experimental outline: test pixels in a real GDI+ bitmap, independently
+    ; of Windows Composition availability. Shared edge must remain unpainted.
+    palette.sharedTint := true, palette.border := "FFFFFF", settings.border := 1
+    c.Surface(settings,palette,false,0,0,true)
+    Assert(AlphaAt(c,0,40)>=240 && AlphaAt(c,99,40)>=240,"inset outline covers both vertical sides")
+    Assert(AlphaAt(c,50,0)>=240 && AlphaAt(c,50,79)>=240,"inset outline covers both horizontal sides")
+    c.Surface(settings,palette,false,{edge:"top",start:0,end:100},0,true)
+    Assert(AlphaAt(c,50,0)=1,"shared top edge omitted")
+    Assert(AlphaAt(c,0,1)>=240 && AlphaAt(c,99,1)>=240,"vertical outline continues to top join")
+    Assert(AlphaAt(c,0,0)>=240 && AlphaAt(c,99,0)>=240,"vertical outline covers actual top seam pixels")
+    c.Surface(settings,palette,false,{edge:"bottom",start:0,end:100},0,true)
+    Assert(AlphaAt(c,50,79)=1,"shared bottom edge omitted")
+    Assert(AlphaAt(c,0,79)>=240 && AlphaAt(c,99,79)>=240,"vertical outline covers actual bottom seam pixels")
+    ; A nonzero radius still produces square corners on a fully joined edge.
+    settings.rounded := 1, settings.radius := 14
+    c.Surface(settings,palette,false,{edge:"top",start:0,end:100},0,true)
+    Assert(AlphaAt(c,0,0)>=240 && AlphaAt(c,99,0)>=240 && AlphaAt(c,50,0)=1,"rounded panel top join is continuous")
+    c.Surface(settings,palette,false,{edge:"bottom",start:0,end:100},0,true)
+    Assert(AlphaAt(c,0,79)>=240 && AlphaAt(c,99,79)>=240 && AlphaAt(c,50,79)=1,"rounded panel bottom join is continuous")
+    c.Surface(settings,palette,false,{edge:"top",start:0,end:80},0,true)
+    Assert(AlphaAt(c,0,0)>=240 && AlphaAt(c,40,0)=1 && AlphaAt(c,84,0)>=240,"partial top join flush left")
+    c.Surface(settings,palette,false,{edge:"bottom",start:20,end:100},0,true)
+    Assert(AlphaAt(c,99,79)>=240 && AlphaAt(c,60,79)=1 && AlphaAt(c,16,79)>=240,"partial bottom join flush right")
+    settings.rounded := 0
+    c.Surface(settings,palette,false,{edge:"bottom",start:20,end:80},0,true)
+    Assert(AlphaAt(c,50,79)=1,"partial bottom join omitted")
+    Assert(AlphaAt(c,10,79)>=240 && AlphaAt(c,90,79)>=240,"unjoined bottom segments retained")
+    settings.border := 0, palette.sharedTint := false
     settings.opacity := 0
     c.Surface(settings,palette)
     Assert(AlphaAt(c,50,40)=1,"zero setting retains one alpha unit for mouse hit testing")

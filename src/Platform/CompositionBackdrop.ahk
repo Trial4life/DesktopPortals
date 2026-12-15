@@ -94,6 +94,20 @@ class CompositionBackdrop {
     static UsesSharedTint(backdrop) {
         return IsObject(backdrop) && (backdrop is CompositionBackdrop || backdrop is CompositionPanelBackdrop) && !backdrop.failed
     }
+    static WantsAA(backdrop) {
+        if backdrop is CompositionPanelBackdrop
+            backdrop := backdrop.owner
+        return (backdrop is CompositionBackdrop) && backdrop.aaRequested && !backdrop.failed
+    }
+    static AARequestedByArgs(args := 0) {
+        if !IsObject(args)
+            args := A_Args
+        ; Default on for Composition only. Recovery wins over the old opt-in flag.
+        for arg in args
+            if arg="--no-composition-aa"
+                return false
+        return true
+    }
     __New(settings,front) {
         this.settings := settings, this.foreground := front
         this.failed := false, this.disposed := false, this.gui := 0, this.hwnd := 0
@@ -101,9 +115,12 @@ class CompositionBackdrop {
         this.regionKey := "", this.visible := false
         this.lastError := "", this.backend := "Composition"
         this.traceEnabled := false
-        for arg in A_Args
+        this.aaRequested := CompositionBackdrop.AARequestedByArgs(), this.aaEnabled := false, this.aaActive := false
+        this.aaGroups := [], this.aaLastMode := ""
+        for arg in A_Args {
             if arg="--composition-trace"
                 this.traceEnabled := true
+        }
         ; Fixed physical monitor envelope: no resize or reposition when a
         ; portal is switched or closed. Actual HWND region is only the union.
         monitor := settings.ActiveMonitor()
@@ -154,7 +171,7 @@ class CompositionBackdrop {
         ; One host sprite and one continuous tint sprite, both clipped by the
         ; exact same union HRGN. The two foregrounds supply input/text/icons,
         ; not the visible material tint. This matches the lab's separation.
-        this.AddMaterialSprite(this.brush)
+        this.baseHostVisual := this.AddMaterialSprite(this.brush)
         rgb := Integer("0x" this.settings.Palette().bg)
         ; Windows.UI.Color ABI: A,R,G,B in memory (lab-validated slot 8).
         color := 255 | (((rgb>>16)&255)<<8) | (((rgb>>8)&255)<<16) | ((rgb&255)<<24)
@@ -163,17 +180,172 @@ class CompositionBackdrop {
         tintVisual := this.AddMaterialSprite(tintBrush)
         effective := ContrastPolicy.MaterialOpacity(this.settings.theme,this.settings.opacity,ContrastPolicy.TintProfile(),this.settings.acrylicTint)
         ComCall(23,tintVisual,"Float",effective/100.0)
+        this.baseTintVisual := tintVisual
+        if this.aaRequested {
+            try {
+                this.InitAA(tintBrush,effective/100.0)
+                this.aaEnabled := true
+                this.Trace("AA initialized: shared HWND, paired corner clips")
+            } catch as err {
+                this.aaEnabled := false
+                this.RestoreBaseVisuals()
+                this.Trace("AA unavailable; using pixel-centre HRGN: " err.Message " line=" err.Line)
+            }
+        }
         this.Trace("initialized " e.w "x" e.h " shadow=off requested=" this.settings.opacity " effectiveTint=" Round(effective,2) " rgb=" Format("{:06X}",rgb))
     }
-    AddMaterialSprite(brush) {
+    AddMaterialSprite(brush,parentChildren := 0) {
         e := this.envelope
         sprite := this.Out(this.runtime.comp,22)
         visual := this.QI(sprite,"{117E202D-A859-4C89-873B-C2AA566788E3}")
         brushSlot := this.QI(sprite,"{08E05581-1AD1-4F97-9757-402D76E4233B}")
         ComCall(7,brushSlot,"Ptr",brush)
         ComCall(36,visual,"Int64",CompositionRuntime.V2(e.w,e.h))
-        ComCall(9,this.children,"Ptr",visual)
+        ComCall(9,parentChildren?parentChildren:this.children,"Ptr",visual)
         return visual
+    }
+    ; Use the same WinRT interfaces as Corner AA 01-r1b.
+    ; Each piece has an integer crop and independent rounded corners. All
+    ; sprites share the single HWND, host brush, tint and monitor coordinates.
+    ; The original sprites remain available for immediate baseline fallback.
+    InitAA(tintBrush,opacity) {
+        c5 := this.QI(this.runtime.comp,"{48EA31AD-7FCD-4076-A79C-90CC4B852C9B}")
+        c6 := this.QI(this.runtime.comp,"{7A38B2BD-CEC8-4EEB-830F-D8D07AEDEBC3}")
+        Loop 2 {
+            parent := this.AddAAContainer(this.children,true)
+            group := {visual:parent.visual,clips:[]}
+            this.aaGroups.Push(group)
+            ; One crop clip, then up to four independent corner clips. The
+            ; nodes and their geometries are reused, never allocated per frame.
+            Loop 5 {
+                if A_Index>1
+                    parent := this.AddAAContainer(parent.children,false)
+                rawGeo := this.Out(c5,20)
+                geo := this.QI(rawGeo,"{8770C822-1D50-4B8B-B013-7C9A0E46935F}")
+                baseGeo := this.QI(rawGeo,"{E985217C-6A17-4207-ABD8-5FD3DD612A9D}")
+                rawClip := this.Out(c6,7,"Ptr",baseGeo)
+                clip := this.QI(rawClip,"{1CCD2A52-CFC7-4ACE-9983-146BB8EB6A3C}")
+                ComCall(11,parent.visual,"Int",1) ; Soft
+                group.clips.Push({visual:parent.visual,geo:geo,clip:clip,key:""})
+            }
+            this.AddMaterialSprite(this.brush,parent.children)
+            tint := this.AddMaterialSprite(tintBrush,parent.children)
+            ComCall(23,tint,"Float",opacity)
+        }
+    }
+    AddAAContainer(parentChildren,hidden) {
+        e := this.envelope
+        raw := this.Out(this.runtime.comp,9)
+        visual := this.QI(raw,"{117E202D-A859-4C89-873B-C2AA566788E3}")
+        ComCall(36,visual,"Int64",CompositionRuntime.V2(e.w,e.h))
+        if hidden
+            ComCall(19,visual,"UChar",0)
+        container := this.QI(raw,"{02F6BC74-ED20-4773-AFE6-D49B4A93DB32}")
+        children := this.Out(container,6)
+        ComCall(9,parentChildren,"Ptr",visual)
+        return {visual:visual,children:children}
+    }
+    static AAClipRects(e,p) {
+        x := p.x-e.x, y := p.y-e.y-p.sourceY, w := p.w, h := p.h, c := p.c
+        ; Use one native rounded rectangle whenever all four corners match.
+        ; For equal top or bottom pairs use one clip per pair, not two
+        ; nested corner clips. This avoids asymmetric repeated soft clipping.
+        crop := {x:x,y:y+p.sourceY,w:w,h:p.n,r:0}
+        if c.tl=c.tr && c.tl=c.bl && c.tl=c.br {
+            full := {x:x,y:y,w:w,h:h,r:c.tl}
+            return p.n=h ? [full] : (c.tl ? [crop,full] : [crop])
+        }
+        rects := [crop]
+        if c.tl && c.tl=c.tr
+            rects.Push({x:x,y:y,w:w,h:h+c.tl,r:c.tl})
+        else {
+            if c.tl
+                rects.Push({x:x,y:y,w:w+c.tl,h:h+c.tl,r:c.tl})
+            if c.tr
+                rects.Push({x:x-c.tr,y:y,w:w+c.tr,h:h+c.tr,r:c.tr})
+        }
+        if c.bl && c.bl=c.br
+            rects.Push({x:x,y:y-c.bl,w:w,h:h+c.bl,r:c.bl})
+        else {
+            if c.bl
+                rects.Push({x:x,y:y-c.bl,w:w+c.bl,h:h+c.bl,r:c.bl})
+            if c.br
+                rects.Push({x:x-c.br,y:y-c.br,w:w+c.br,h:h+c.br,r:c.br})
+        }
+        return rects
+    }
+    ApplyAAClip(node,rect,enabled := true) {
+        key := enabled ? rect.x ":" rect.y ":" rect.w ":" rect.h ":" rect.r : "off"
+        if node.key=key
+            return
+        if enabled {
+            ComCall(7,node.geo,"Int64",CompositionRuntime.V2(rect.r,rect.r))
+            ComCall(9,node.geo,"Int64",CompositionRuntime.V2(rect.x,rect.y))
+            ComCall(11,node.geo,"Int64",CompositionRuntime.V2(rect.w,rect.h))
+            ComCall(15,node.visual,"Ptr",node.clip)
+        } else
+            ComCall(15,node.visual,"Ptr",0)
+        node.key := key
+    }
+    ApplyAAGroup(group,p) {
+        if !p {
+            ComCall(19,group.visual,"UChar",0)
+            return
+        }
+        rects := CompositionBackdrop.AAClipRects(this.envelope,p)
+        ; Disable unused nodes explicitly when switching between layouts.
+        for i,node in group.clips {
+            if i<=rects.Length
+                this.ApplyAAClip(node,rects[i])
+            else
+                this.ApplyAAClip(node,0,false)
+        }
+        ComCall(19,group.visual,"UChar",1)
+    }
+    static PiecesOverlap(a,b) {
+        return a && b && a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.n && b.y<a.y+a.n
+    }
+    ApplyAA(bar,panel) {
+        this.ApplyAAGroup(this.aaGroups[1],bar)
+        this.ApplyAAGroup(this.aaGroups[2],panel)
+        if !this.aaActive {
+            ComCall(19,this.baseHostVisual,"UChar",0)
+            ComCall(19,this.baseTintVisual,"UChar",0)
+            this.aaActive := true
+        }
+    }
+    RestoreBaseVisuals() {
+        for group in this.aaGroups
+            ComCall(19,group.visual,"UChar",0)
+        ComCall(19,this.baseHostVisual,"UChar",1)
+        ComCall(19,this.baseTintVisual,"UChar",1)
+        this.aaActive := false
+    }
+    SelectAA(bar,panel) {
+        if !this.aaEnabled
+            return false
+        ; The visual groups must not overlap (double tint). The normal
+        ; layout is adjacent. A constrained/overlapping frame uses baseline.
+        if CompositionBackdrop.PiecesOverlap(bar,panel) {
+            if this.aaActive
+                this.RestoreBaseVisuals()
+            if this.aaLastMode!="overlap"
+                this.Trace("AA frame fallback: overlapping foreground bounds")
+            this.aaLastMode := "overlap"
+            return false
+        }
+        try {
+            this.ApplyAA(bar,panel)
+            if this.aaLastMode!="active"
+                this.Trace("AA active: conservative HRGN + geometric clips")
+            this.aaLastMode := "active"
+            return true
+        } catch as err {
+            this.aaEnabled := false
+            this.RestoreBaseVisuals()
+            this.Trace("AA update failed; using pixel-centre HRGN: " err.Message " line=" err.Line)
+            return false
+        }
     }
     static IsShown(hwnd) {
         return hwnd && DllCall("User32\IsWindowVisible","Ptr",hwnd,"Int") && !DllCall("User32\IsIconic","Ptr",hwnd,"Int")
@@ -196,11 +368,22 @@ class CompositionBackdrop {
         dy := y<top ? r-y-.5 : y-(h-r)+.5
         return Max(0,Ceil(r-Sqrt(Max(0,r*r-dy*dy))-.5))
     }
-    static RowInsets(p,row) {
+    static CoverageInset(y,h,top,bottom) {
+        r := y<top ? top : y>=h-bottom ? bottom : 0
+        if !r
+            return 0
+        ; Include every pixel with possible fractional coverage, using the
+        ; nearest edge of the pixel row rather than its centre (lab C).
+        dy := y<top ? r-y-1 : y-(h-r)
+        return Max(0,Floor(r-Sqrt(Max(0,r*r-dy*dy))))
+    }
+    static RowInsets(p,row,conservative := false) {
         y := row+p.sourceY, c := p.c
+        if conservative
+            return [this.CoverageInset(y,p.h,c.tl,c.bl),this.CoverageInset(y,p.h,c.tr,c.br)]
         return [this.CornerInset(y,p.h,c.tl,c.bl),this.CornerInset(y,p.h,c.tr,c.br)]
     }
-    static ShapeRegion(p) {
+    static ShapeRegion(p,conservative := false) {
         ; Exact pixel-center geometry from the validated lab. Consecutive
         ; identical scanlines are batched into one rectangle; no bitmap work.
         region := DllCall("Gdi32\CreateRectRgn","Int",0,"Int",0,"Int",0,"Int",0,"Ptr")
@@ -209,7 +392,7 @@ class CompositionBackdrop {
         try {
             row := 0
             while row<p.n {
-                inset := this.RowInsets(p,row), end := row+1
+                inset := this.RowInsets(p,row,conservative), end := row+1
                 ; Jump across the long flat middle in one step.
                 middleStart := Max(p.c.tl,p.c.tr)-p.sourceY
                 middleEnd := p.h-Max(p.c.bl,p.c.br)-p.sourceY
@@ -217,7 +400,7 @@ class CompositionBackdrop {
                     end := Min(p.n,middleEnd)
                 else {
                     while end<p.n {
-                        next := this.RowInsets(p,end)
+                        next := this.RowInsets(p,end,conservative)
                         if next[1]!=inset[1] || next[2]!=inset[2]
                             break
                         if end>=middleStart && end<middleEnd
@@ -244,7 +427,7 @@ class CompositionBackdrop {
                 DllCall("Gdi32\DeleteObject","Ptr",region)
         }
     }
-    static UnionRegion(envelope,pieces) {
+    static UnionRegion(envelope,pieces,conservative := false) {
         region := DllCall("Gdi32\CreateRectRgn","Int",0,"Int",0,"Int",0,"Int",0,"Ptr")
         if !region
             throw OSError()
@@ -254,7 +437,7 @@ class CompositionBackdrop {
                     continue
                 if p.x<envelope.x || p.y<envelope.y || p.x+p.w>envelope.x+envelope.w || p.y+p.n>envelope.y+envelope.h
                     throw Error("Foreground extends outside Composition monitor envelope")
-                piece := CompositionBackdrop.ShapeRegion(p)
+                piece := CompositionBackdrop.ShapeRegion(p,conservative)
                 try {
                     if !DllCall("Gdi32\OffsetRgn","Ptr",piece,"Int",p.x-envelope.x,"Int",p.y-envelope.y,"Int")
                         throw OSError()
@@ -320,14 +503,15 @@ class CompositionBackdrop {
             key := CompositionBackdrop.PieceKey(this.bar) "|" CompositionBackdrop.PieceKey(p)
             if key!=this.regionKey {
                 regionStart := A_TickCount
-                region := CompositionBackdrop.UnionRegion(this.envelope,[this.bar,p])
+                useAA := this.SelectAA(this.bar,p)
+                region := CompositionBackdrop.UnionRegion(this.envelope,[this.bar,p],useAA)
                 if !DllCall("User32\SetWindowRgn","Ptr",this.hwnd,"Ptr",region,"Int",1,"Int") {
                     DllCall("Gdi32\DeleteObject","Ptr",region)
                     throw OSError()
                 }
                 this.regionKey := key
                 if this.traceEnabled
-                    this.Trace("region " key " ms=" (A_TickCount-regionStart))
+                    this.Trace("region " key " aa=" useAA " ms=" (A_TickCount-regionStart))
             }
             hwnd := this.hwnd, anchor := this.foreground
             if p
@@ -362,7 +546,7 @@ class CompositionBackdrop {
     Trace(msg) {
         try OutputDebug("DesktopPortals Composition: " msg)
         if this.traceEnabled
-            try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " " msg "`n", A_Temp "\DesktopPortals-0.2.73-composition.log","UTF-8")
+            try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " " msg "`n", A_Temp (this.aaRequested?"\DesktopPortals-composition-aa.log":"\DesktopPortals-0.2.73-composition.log"),"UTF-8")
     }
     ReleaseSurface() {
         if this.target
@@ -374,6 +558,7 @@ class CompositionBackdrop {
         while this.refs.Length
             try ObjRelease(this.refs.Pop())
         this.target := 0, this.gui := 0, this.hwnd := 0
+        this.aaGroups := [], this.aaEnabled := false, this.aaActive := false
         this.regionKey := "", this.visible := false
     }
     Dispose() {

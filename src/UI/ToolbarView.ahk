@@ -51,7 +51,7 @@
         c := this.canvas, s := this.scale, fg := LayeredCanvas.Color(this.palette.fg)
         ; The active tab uses the same fill as the panel. Do not repaint an
         ; identical tint with SourceCopy, which can disturb the edge alpha.
-        c.Surface(this.settings,this.palette,this.settings.snap,this.join)
+        c.Surface(this.settings,this.palette,this.settings.snap,this.join,0,CompositionBackdrop.WantsAA(this.backdrop))
         for i,t in this.tabs {
             c.Text(t.name,t.x+Round(4*s),t.y,t.w-Round(8*s),t.h,fg,Round(14*s),0,true,false,false,Round(12*s))
             if this.settings.separators && i<this.tabs.Length && this.tabs[i+1].y=t.y {

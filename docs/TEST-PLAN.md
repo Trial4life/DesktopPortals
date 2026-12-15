@@ -8,6 +8,7 @@ Run the following separately from the repository root with AutoHotkey v2 x64. Ma
 
 - `tests/AcrylicTests.ahk`
 - `tests/CompositionTests.ahk`
+- `tests/CompositionAATests.ahk`
 - `tests/ConfigurationTests.ahk`
 - `tests/CustomIconTests.ahk`
 - `tests/IconLibraryTests.ahk` (beta.2)
@@ -35,7 +36,7 @@ Run the following separately from the repository root with AutoHotkey v2 x64. Ma
 | Desktop state | Normal windows occlude the bar, explicit overlay raises it; Esc/outside click/launch demotes. Win+D/taskbar Show Desktop, Win+M, Alt+Tab and repeat reveal without hotkey. |
 | Visibility | Attached/floating, hover/click/hotkey-only reveal, idle/after-launch hide, pin, hold-to-reveal, reverse/repeated transitions. |
 | Portal switches | Small→large, large→small, equal height, cold and cached openings; animation must run fully. Watch for intermittent Acrylic brightness flicker, do not disable animation to hide it. |
-| Acrylic | OFF/ON, theme/custom colors, panel opacity and base tint 0/38/50/100, reset, no shadow/seam, anchored top corners, floating corners. Verify actual blur over text/photo and contrast. Test fallback and Legacy separately. |
+| Acrylic | OFF/ON, theme/custom colors, panel opacity and base tint 0/38/50/100, reset, no shadow/seam, anchored top corners, floating corners. Verify actual blur over text/photo and contrast. Check AA at radii 0/7/8/30/40, border terminal pixels, settings refresh, cross-process click-through and animated portal switches. Compare with `--no-composition-aa`; test fallback and Legacy separately. |
 | Click-through | In a separate process click/select text/scroll in empty areas and closed-panel area. Verify foreground click, hover, and OLE still work; no full-monitor invisible blocker. |
 | Layout | Grid/List, vertical/horizontal, incomplete rows, pagination, radius extremes, larger panels and screen bounds. |
 | Settings | Primary display, 1366x768 and 1080p at 100%, 125/150% when available, 4K content cap. Vertical-only resize, six pages, native scrollbar only when needed, smooth repaint, labels/controls alignment. Repeat open/close; Save/Cancel and failed init cleanup. |
