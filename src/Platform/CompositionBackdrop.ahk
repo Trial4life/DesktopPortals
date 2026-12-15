@@ -80,6 +80,34 @@ class CompositionRuntime {
     }
 }
 class CompositionBackdrop {
+    ; Absolute path in both the AHK and compiled portable distributions.
+    ; Tests launched from tests/ explicitly point to the repository asset.
+    static helperPath := A_ScriptDir "\assets\native\GaussianEffect.dll"
+    static unionHelperPath := A_ScriptDir "\assets\native\UnionGeometry.dll"
+    ; Diagnostic-only: a shared timeline for the application and material.
+    static DiagnosticEnabled() {
+        static enabled := -1
+        if enabled=-1 {
+            enabled := false
+            for arg in A_Args
+                if arg="--acrylic-diagnostic"
+                    enabled := true
+        }
+        return enabled
+    }
+    static Diagnostic(msg) {
+        if !this.DiagnosticEnabled()
+            return
+        try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " tick=" A_TickCount " pid=" DllCall("Kernel32\GetCurrentProcessId","UInt") " " msg "`n", A_Temp "\DesktopPortals-acrylic-diagnostic.log","UTF-8")
+    }
+    static GaussianRequestedByArgs(args := 0) {
+        if !IsObject(args)
+            args := A_Args
+        for arg in args
+            if arg="--composition-host-backdrop"
+                return false
+        return !AcrylicLegacyRequested(args)
+    }
     static Create(settings,front,toolbarBackdrop := 0,isPanel := false) {
         if AcrylicLegacyRequested()
             return AcrylicBackdrop.Create(settings,front)
@@ -114,9 +142,13 @@ class CompositionBackdrop {
         this.target := 0, this.refs := [], this.bar := 0, this.panels := Map()
         this.regionKey := "", this.visible := false
         this.lastError := "", this.backend := "Composition"
-        this.traceEnabled := false
+        this.materialSource := "", this.blurSigma := -1
+        this.traceEnabled := CompositionBackdrop.DiagnosticEnabled()
+        this.diagnosticState := ""
         this.aaRequested := CompositionBackdrop.AARequestedByArgs(), this.aaEnabled := false, this.aaActive := false
         this.aaGroups := [], this.aaLastMode := ""
+        this.unionAA := false, this.rootVisual := 0, this.clipAttached := false
+        this.currentPath := 0, this.currentSource := 0, this.aaFrames := 0
         for arg in A_Args {
             if arg="--composition-trace"
                 this.traceEnabled := true
@@ -172,8 +204,7 @@ class CompositionBackdrop {
         ComCall(7,this.target,"Ptr",rootVisual)
         container := this.QI(root,"{02F6BC74-ED20-4773-AFE6-D49B4A93DB32}")
         this.children := this.Out(container,6)
-        host := this.Out(this.runtime.comp3,6)
-        this.brush := this.QI(host,"{AB0D7608-30C0-40E9-B568-B60A6BD1FB46}")
+        this.brush := this.CreateBackdropMaterial()
         ; One host sprite and one continuous tint sprite, both clipped by the
         ; exact same union HRGN. The foregrounds supply input/text/icons,
         ; not the visible material tint. This matches the lab's separation.
@@ -189,9 +220,14 @@ class CompositionBackdrop {
         this.baseTintVisual := tintVisual
         if this.aaRequested {
             try {
-                this.InitAA(tintBrush,effective/100.0)
+                if this.materialSource="BackdropBrush" {
+                    this.unionAA := true
+                    this.InitUnionAA(rootVisual)
+                } else {
+                    this.InitAA(tintBrush,effective/100.0)
+                    this.Trace("AA initialized: shared HWND, paired corner clips (HostBackdrop)")
+                }
                 this.aaEnabled := true
-                this.Trace("AA initialized: shared HWND, paired corner clips")
             } catch as err {
                 this.aaEnabled := false
                 this.RestoreBaseVisuals()
@@ -199,6 +235,92 @@ class CompositionBackdrop {
             }
         }
         this.Trace("initialized " e.w "x" e.h " shadow=off requested=" this.settings.opacity " effectiveTint=" Round(effective,2) " rgb=" Format("{:06X}",rgb))
+    }
+    CreateBackdropMaterial() {
+        if CompositionBackdrop.GaussianRequestedByArgs() {
+            checkpoint := this.refs.Length
+            try {
+                sigma := SettingsStore.NormalizeBlur(this.settings.acrylicBlur)
+                comp2 := this.QI(this.runtime.comp,"{735081DC-5E24-45DA-A38F-E32CC349A9A0}")
+                raw := this.Out(comp2,8)
+                backdrop := this.QI(raw,"{AB0D7608-30C0-40E9-B568-B60A6BD1FB46}")
+                brush := sigma ? this.BlurBrush(backdrop,sigma) : backdrop
+                this.materialSource := "BackdropBrush", this.blurSigma := sigma
+                this.Trace("material source=BackdropBrush sigma=" sigma)
+                return brush
+            } catch as err {
+                while this.refs.Length>checkpoint
+                    try ObjRelease(this.refs.Pop())
+                this.Trace("Gaussian initialization failed; using HostBackdrop: " err.Message " line=" err.Line)
+            }
+        }
+        raw := this.Out(this.runtime.comp3,6)
+        brush := this.QI(raw,"{AB0D7608-30C0-40E9-B568-B60A6BD1FB46}")
+        this.materialSource := "HostBackdrop", this.blurSigma := -1
+        this.Trace("material source=HostBackdrop")
+        return brush
+    }
+    MakeString(value) {
+        h := 0
+        this.runtime.Check(DllCall("Combase\WindowsCreateString","WStr",value,"UInt",StrLen(value),"Ptr*",&h,"Int"))
+        return h
+    }
+    Factory(className,iid) {
+        h := this.MakeString(className), b := Buffer(16,0), p := 0
+        try {
+            this.runtime.Check(DllCall("Ole32\CLSIDFromString","WStr",iid,"Ptr",b,"Int"))
+            this.runtime.Check(DllCall("Combase\RoGetActivationFactory","Ptr",h,"Ptr",b,"Ptr*",&p,"Int"))
+            return this.Keep(p)
+        } finally DllCall("Combase\WindowsDeleteString","Ptr",h,"Int")
+    }
+    BlurBrush(backdrop,sigma) {
+        ; Keep the native descriptor DLL loaded for the entire process.
+        ; COM may retain the descriptor after CreateEffectFactory returns.
+        static module := 0, create := 0, allocator := 0
+        if !module {
+            module := DllCall("Kernel32\LoadLibraryExW","WStr",CompositionBackdrop.helperPath,"Ptr",0,"UInt",0x1100,"Ptr")
+            if !module
+                throw OSError()
+        }
+        if !create
+            create := DllCall("Kernel32\GetProcAddress","Ptr",module,"AStr","CreateGaussianEffect","Ptr")
+        if !allocator {
+            ole := DllCall("Kernel32\GetModuleHandleW","WStr","ole32.dll","Ptr")
+            allocator := DllCall("Kernel32\GetProcAddress","Ptr",ole,"AStr","CoTaskMemAlloc","Ptr")
+        }
+        if !create || !allocator
+            throw Error("Missing native Gaussian effect export or allocator")
+        this.Trace("blur: activating source and property factories")
+        sf := this.Factory("Windows.UI.Composition.CompositionEffectSourceParameter","{B3D9F276-ABA3-4724-ACF3-D0397464DB1C}")
+        pf := this.Factory("Windows.Foundation.PropertyValue","{629BDBC8-D932-4FF4-96B9-8D96C5C1E858}")
+        h := this.MakeString("source")
+        try {
+            param := this.Out(sf,6,"Ptr",h)
+            input := this.QI(param,"{2D8F9DDC-4339-4EB9-9216-F9DEB75658A2}")
+            pvIid := "{4BD682DD-7554-40E9-9A9B-82654EDE7E62}"
+            deviation := this.QI(this.Out(pf,14,"Float",sigma),pvIid)
+            optimization := this.QI(this.Out(pf,11,"UInt",1),pvIid) ; balanced
+            border := this.QI(this.Out(pf,11,"UInt",1),pvIid) ; hard
+            desc := 0
+            this.runtime.Check(DllCall(create,"Ptr",input,"Ptr",deviation,"Ptr",optimization,"Ptr",border,"Ptr",allocator,"Ptr*",&desc,"Int"))
+            desc := this.Keep(desc)
+            this.Trace("blur: CreateEffectFactory sigma=" sigma " hardBorder=1 optimization=balanced")
+            factory := this.Out(this.runtime.comp,11,"Ptr",desc)
+            ; ICompositionEffectFactory::LoadStatus / ExtendedError.
+            status := 0, ext := 0
+            ComCall(8,factory,"Int*",&status)
+            ComCall(7,factory,"Int*",&ext)
+            this.Trace("blur: factory status=" status " extended=" Format("0x{:08X}",ext&0xFFFFFFFF))
+            this.runtime.Check(ext)
+            ; Pending (2) is normal during asynchronous shader compilation.
+            if status!=0 && status!=2
+                throw Error("Gaussian effect factory status " status)
+            effectBrush := this.Out(factory,6)
+            eb := this.QI(effectBrush,"{BF7F795E-83CC-44BF-A447-3E3C071789EC}")
+            ComCall(7,eb,"Ptr",h,"Ptr",backdrop)
+            this.Trace("blur: source bound")
+            return this.QI(effectBrush,"{AB0D7608-30C0-40E9-B568-B60A6BD1FB46}")
+        } finally DllCall("Combase\WindowsDeleteString","Ptr",h,"Int")
     }
     AddMaterialSprite(brush,parentChildren := 0) {
         e := this.envelope
@@ -209,6 +331,126 @@ class CompositionBackdrop {
         ComCall(36,visual,"Int64",CompositionRuntime.V2(e.w,e.h))
         ComCall(9,parentChildren?parentChildren:this.children,"Ptr",visual)
         return visual
+    }
+    InitUnionAA(rootVisual) {
+        ; One clip on the common ancestor. Preserve the two G sprites.
+        static module := 0
+        if !module {
+            module := DllCall("Kernel32\LoadLibraryExW","WStr",CompositionBackdrop.unionHelperPath,"Ptr",0,"UInt",0x1100,"Ptr")
+            if !module
+                throw OSError()
+        }
+        this.createUnion := DllCall("Kernel32\GetProcAddress","Ptr",module,"AStr","CreatePiecesGeometry","Ptr")
+        ole := DllCall("Kernel32\GetModuleHandleW","WStr","ole32.dll","Ptr")
+        this.alloc := DllCall("Kernel32\GetProcAddress","Ptr",ole,"AStr","CoTaskMemAlloc","Ptr")
+        this.free := DllCall("Kernel32\GetProcAddress","Ptr",ole,"AStr","CoTaskMemFree","Ptr")
+        if !this.createUnion || !this.alloc || !this.free
+            throw Error("Missing union geometry export or allocator")
+        iid := Buffer(16,0), factory := 0
+        this.runtime.Check(DllCall("Ole32\CLSIDFromString","WStr","{06152247-6F50-465A-9245-118BFD3B6007}","Ptr",iid,"Int"))
+        ; DllCall can unload a DLL it loaded temporarily. A factory and its
+        ; geometries retain native vtables, so own a loader reference until
+        ; process exit, just as for the two helper DLLs. Never FreeLibrary here.
+        static d2dModule := 0, createFactory := 0
+        before := DllCall("Kernel32\GetModuleHandleW","WStr","d2d1.dll","Ptr")
+        if !d2dModule {
+            ; LOAD_LIBRARY_SEARCH_SYSTEM32; do not search the application directory.
+            d2dModule := DllCall("Kernel32\LoadLibraryExW","WStr","d2d1.dll","Ptr",0,"UInt",0x800,"Ptr")
+            if !d2dModule
+                throw OSError()
+        }
+        if !createFactory
+            createFactory := DllCall("Kernel32\GetProcAddress","Ptr",d2dModule,"AStr","D2D1CreateFactory","Ptr")
+        if !createFactory
+            throw OSError()
+        this.Trace("AA union D2D module before=" Format("0x{:X}",before) " retained=" Format("0x{:X}",d2dModule) " export=" Format("0x{:X}",createFactory))
+        ; MULTI_THREADED factory: the immutable native source may be called by COM.
+        this.runtime.Check(DllCall(createFactory,"UInt",1,"Ptr",iid,"Ptr",0,"Ptr*",&factory,"Int"))
+        this.d2dFactory := this.Keep(factory)
+        after := DllCall("Kernel32\GetModuleHandleW","WStr","d2d1.dll","Ptr")
+        this.Trace("AA union D2D factory=" Format("0x{:X}",factory) " module after=" Format("0x{:X}",after))
+        if after!=d2dModule
+            throw Error("D2D module lifetime check failed")
+        ; Real Windows preflight: call the factory without the helper or WinRT
+        ; geometry bridge. This separates a bad native factory from bridge errors.
+        probe := 0
+        this.Trace("AA union D2D factory preflight CreatePathGeometry")
+        ComCall(10,factory,"Ptr*",&probe)
+        if !probe
+            throw Error("D2D factory returned null path")
+        this.Trace("AA union D2D factory preflight release path")
+        ObjRelease(probe)
+        this.Trace("AA union D2D factory preflight PASS")
+        this.pathFactory := this.Factory("Windows.UI.Composition.CompositionPath","{9C1E8C6A-0F33-4751-9437-EB3FB9D3AB07}")
+        c5 := this.QI(this.runtime.comp,"{48EA31AD-7FCD-4076-A79C-90CC4B852C9B}")
+        c6 := this.QI(this.runtime.comp,"{7A38B2BD-CEC8-4EEB-830F-D8D07AEDEBC3}")
+        rawGeo := this.Out(c5,16)
+        this.pathGeo := this.QI(rawGeo,"{0B6A417E-2C77-4C23-AF5E-6304C147BB61}")
+        baseGeo := this.QI(rawGeo,"{E985217C-6A17-4207-ABD8-5FD3DD612A9D}")
+        rawClip := this.Out(c6,7,"Ptr",baseGeo)
+        this.unionClip := this.QI(rawClip,"{1CCD2A52-CFC7-4ACE-9983-146BB8EB6A3C}")
+        this.rootVisual := rootVisual
+        ComCall(11,rootVisual,"Int",1) ; Soft
+        this.clipAttached := false
+        this.Trace("AA union initialized: one root geometric clip, one material sprite, one tint sprite")
+    }
+    ; One clip on the root, never one Gaussian sprite per piece. Native
+    ; source owns a prebuilt Direct2D union of the exact visible crops.
+    static UnionParameters(e,pieces) {
+        count := 0
+        for p in pieces
+            if p
+                count++
+        if count<1 || count>3
+            throw Error("Invalid AA union piece count")
+        params := Buffer(40*count,0), offset := 0
+        for p in pieces {
+            if !p
+                continue
+            c := p.c
+            NumPut("Float",p.x-e.x,"Float",p.y-e.y,"Float",p.w,"Float",p.h,
+                "Float",p.n,"Float",p.sourceY,"Float",c.tl,"Float",c.tr,"Float",c.bl,"Float",c.br,params,offset)
+            offset += 40
+        }
+        return {buffer:params,count:count}
+    }
+    UpdateUnionAA(pieces) {
+        args := CompositionBackdrop.UnionParameters(this.envelope,pieces)
+        source := 0, path := 0, stage := "build native geometry"
+        try {
+            this.runtime.Check(DllCall(this.createUnion,"Ptr",this.d2dFactory,"Ptr",args.buffer,"UInt",args.count,
+                "Ptr",this.alloc,"Ptr",this.free,"Ptr*",&source,"Int"))
+            if !source
+                throw Error("Null native geometry source")
+            stage := "CompositionPath.Create"
+            ComCall(6,this.pathFactory,"Ptr",source,"Ptr*",&path)
+            if !path
+                throw Error("Null CompositionPath")
+            stage := "CompositionPathGeometry.Path"
+            ComCall(7,this.pathGeo,"Ptr",path)
+            oldPath := this.currentPath, oldSource := this.currentSource
+            this.currentPath := path, this.currentSource := source
+            path := 0, source := 0
+            if oldPath
+                ObjRelease(oldPath)
+            if oldSource
+                ObjRelease(oldSource)
+            if !this.clipAttached {
+                stage := "root Visual.Clip"
+                ComCall(15,this.rootVisual,"Ptr",this.unionClip)
+                this.clipAttached := true
+            }
+            this.aaFrames++
+            this.aaActive := true
+        } catch as err {
+            this.Trace("AA union error stage=" stage " " err.Message " line=" err.Line " extra=" err.Extra)
+            throw err
+        } finally {
+            if path
+                ObjRelease(path)
+            if source
+                ObjRelease(source)
+        }
     }
     ; Use the same WinRT interfaces as Corner AA 01-r1b.
     ; Each piece has an integer crop and independent rounded corners. All
@@ -322,6 +564,10 @@ class CompositionBackdrop {
         }
     }
     RestoreBaseVisuals() {
+        if this.clipAttached {
+            ComCall(15,this.rootVisual,"Ptr",0)
+            this.clipAttached := false
+        }
         for group in this.aaGroups
             ComCall(19,group.visual,"UChar",0)
         ComCall(19,this.baseHostVisual,"UChar",1)
@@ -342,9 +588,12 @@ class CompositionBackdrop {
             return false
         }
         try {
-            this.ApplyAA(bar,panel,other)
+            if this.unionAA
+                this.UpdateUnionAA([bar,panel,other])
+            else
+                this.ApplyAA(bar,panel,other)
             if this.aaLastMode!="active"
-                this.Trace("AA active: conservative HRGN + geometric clips")
+                this.Trace(this.unionAA ? "AA active: unified root geometry + conservative HRGN" : "AA active: conservative HRGN + geometric clips")
             this.aaLastMode := "active"
             return true
         } catch as err {
@@ -535,6 +784,21 @@ class CompositionBackdrop {
                     throw OSError()
             }
             this.visible := true
+            if CompositionBackdrop.DiagnosticEnabled() {
+                try {
+                    state := "hwnd=" hwnd " front=" this.foreground " frontTop=" frontTop " materialTop=" DesktopLayer.Topmost(hwnd)
+                        . " anchor=" anchor " previous=" DllCall("User32\GetWindow","Ptr",hwnd,"UInt",3,"Ptr")
+                        . " next=" DllCall("User32\GetWindow","Ptr",hwnd,"UInt",2,"Ptr")
+                        . " source=" this.materialSource " sigma=" this.blurSigma " aa=" this.aaActive
+                        . " aaMode=" (this.aaActive ? (this.unionAA ? "union" : "split") : "off")
+                        . " barN=" this.bar.n " barH=" this.bar.h " barSourceY=" this.bar.sourceY
+                        . " panels=" pieces.Length " trackedPanels=" this.panels.Count
+                    if state!=this.diagnosticState {
+                        this.diagnosticState := state
+                        CompositionBackdrop.Diagnostic("material state " state)
+                    }
+                }
+            }
         } catch as err {
             this.failed := true, this.lastError := err.Message
             this.Trace("fallback to translucent foreground: " err.Message " (line " err.Line ")")
@@ -544,6 +808,10 @@ class CompositionBackdrop {
         } finally Critical(previous)
     }
     Hide() {
+        if this.visible && CompositionBackdrop.DiagnosticEnabled() {
+            CompositionBackdrop.Diagnostic("material hide hwnd=" this.hwnd)
+            this.diagnosticState := ""
+        }
         if this.hwnd
             DllCall("User32\ShowWindow","Ptr",this.hwnd,"Int",0)
         this.visible := false, this.bar := 0
@@ -565,10 +833,17 @@ class CompositionBackdrop {
     }
     Trace(msg) {
         try OutputDebug("DesktopPortals Composition: " msg)
-        if this.traceEnabled
+        if CompositionBackdrop.DiagnosticEnabled()
+            CompositionBackdrop.Diagnostic("material " msg)
+        else if this.traceEnabled
             try FileAppend(FormatTime(,"yyyy-MM-dd HH:mm:ss") " " msg "`n", A_Temp (this.aaRequested?"\DesktopPortals-composition-aa.log":"\DesktopPortals-0.2.73-composition.log"),"UTF-8")
     }
     ReleaseSurface() {
+        if this.unionAA && this.aaFrames
+            this.Trace("AA union dispose frames=" this.aaFrames)
+        if this.clipAttached && this.rootVisual
+            try ComCall(15,this.rootVisual,"Ptr",0)
+        this.clipAttached := false
         if this.target
             try ComCall(7,this.target,"Ptr",0)
         if this.hwnd && DesktopLayer.backdrops.Has(this.hwnd)
@@ -579,9 +854,17 @@ class CompositionBackdrop {
             try this.gui.Destroy()
         while this.refs.Length
             try ObjRelease(this.refs.Pop())
+        if this.currentPath
+            ObjRelease(this.currentPath)
+        if this.currentSource
+            ObjRelease(this.currentSource)
+        this.currentPath := 0, this.currentSource := 0, this.rootVisual := 0
+        this.unionAA := false, this.aaFrames := 0
         this.target := 0, this.gui := 0, this.hwnd := 0
         this.aaGroups := [], this.aaEnabled := false, this.aaActive := false
         this.regionKey := "", this.visible := false
+        this.diagnosticState := ""
+        this.materialSource := "", this.blurSigma := -1
     }
     Dispose() {
         if this.disposed

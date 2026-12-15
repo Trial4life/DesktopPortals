@@ -91,6 +91,7 @@
         this.acrylic := this.Number("Appearance", "DesktopAcrylic", 0, 0, 1)
         this.acrylicShadow := this.Number("Appearance", "AcrylicShadow", 0, 0, 1)
         this.acrylicTint := ContrastPolicy.NormalizeBaseTint(this.Read("Appearance","AcrylicTint",-1))
+        this.acrylicBlur := SettingsStore.NormalizeBlur(this.Read("Appearance","AcrylicBlur",20))
         this.backdropHint := this.Read("Appearance","BackdropHint","Dark")
         if !RegExMatch(this.backdropHint,"^(Dark|Light|Conservative)$")
             this.backdropHint := "Dark"
@@ -135,12 +136,13 @@
         raw := this.Read(section, key, fallback)
         return IsInteger(raw) ? Max(low, Min(high, Integer(raw))) : fallback
     }
+    static NormalizeBlur(value) => IsInteger(value) ? Max(0,Min(50,Integer(value))) : 20
     static SnapWidth(value, low, high, step) {
         return Max(low,Min(high,low+Round((value-low)/step)*step))
     }
     Serialize() {
         text := "[Meta]`r`nSchemaVersion=20`r`n[Appearance]`r`nTheme=" this.theme
-        for key, value in Map("Columns",this.columns,"ShowLabels",this.showLabels,"IconSize",this.iconSize,"Opacity",this.opacity,"DesktopAcrylic",this.acrylic,"AcrylicShadow",this.acrylicShadow,"AcrylicTint",this.acrylicTint,"TextColor",this.textColor,"BackdropHint",this.backdropHint,"HeaderHeight",this.headerHeight,"Border",this.border,"Rounded",this.rounded,"CornerRadius",Max(0,Min(20,this.radius)),"Separators",this.separators,"Color",this.color)
+        for key, value in Map("Columns",this.columns,"ShowLabels",this.showLabels,"IconSize",this.iconSize,"Opacity",this.opacity,"DesktopAcrylic",this.acrylic,"AcrylicShadow",this.acrylicShadow,"AcrylicTint",this.acrylicTint,"AcrylicBlur",SettingsStore.NormalizeBlur(this.acrylicBlur),"TextColor",this.textColor,"BackdropHint",this.backdropHint,"HeaderHeight",this.headerHeight,"Border",this.border,"Rounded",this.rounded,"CornerRadius",Max(0,Min(20,this.radius)),"Separators",this.separators,"Color",this.color)
             text .= "`r`n" key "=" value
         text .= "`r`n[Behavior]`r`nHoverMs=" this.hoverMs
         text .= "`r`nCloseMs=" this.closeMs "`r`nAnimationMs=" this.animationMs "`r`nAnimatePortalClosing=" this.animatePortalClosing "`r`nHideAfterLaunch=" this.hideAfterLaunch "`r`nAutoHideToolbar=" this.autoHideToolbar "`r`nAutoHideMs=" this.autoHideMs "`r`nRevealMethod=" this.revealMethod "`r`nRevealScope=" this.revealScope "`r`n[Hotkeys]`r`nOverlay=" this.overlayKey

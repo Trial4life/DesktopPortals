@@ -1,4 +1,4 @@
-#Requires AutoHotkey v2.0
+﻿#Requires AutoHotkey v2.0
 #Include ..\src\Services\ContrastPolicy.ahk
 #Include ..\src\Services\MonitorIdentity.ahk
 #Include ..\src\Services\SettingsStore.ahk
@@ -17,6 +17,11 @@ CheckRegion(owner,x,y,inside) {
         Assert(InRegion(region,x-owner.envelope.x,y-owner.envelope.y)=inside,"expected material hit-test region at " x "," y)
     } finally DllCall("Gdi32\DeleteObject","Ptr",region)
 }
+CompositionBackdrop.helperPath := A_ScriptDir "\..\assets\native\GaussianEffect.dll"
+CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\assets\native\UnionGeometry.dll"
+Assert(CompositionBackdrop.GaussianRequestedByArgs([]),"Gaussian default in trial")
+Assert(!CompositionBackdrop.GaussianRequestedByArgs(["--composition-host-backdrop"]),"explicit HostBackdrop recovery")
+Assert(!CompositionBackdrop.GaussianRequestedByArgs(["--acrylic-dwm"]),"legacy remains independent")
 Assert(!AcrylicLegacyRequested([]),"Composition default")
 Assert(AcrylicLegacyRequested(["--acrylic-dwm"]),"Legacy recovery")
 Assert(AcrylicLegacyRequested(["--acrylic-accent"]),"Accent recovery")
@@ -134,6 +139,10 @@ try {
                 result .= "; SKIP: Composition unavailable: " owner.lastError
             } else {
                 hwnd := owner.hwnd
+                if CompositionBackdrop.GaussianRequestedByArgs()
+                    Assert(owner.materialSource="BackdropBrush" && owner.blurSigma=20,"Gaussian source initialized, no silent fallback")
+                else
+                    Assert(owner.materialSource="HostBackdrop","HostBackdrop recovery selected")
                 Assert(CompositionBackdrop.UsesSharedTint(owner),"zero opacity retains material")
                 Assert(DesktopLayer.backdrops.Has(hwnd),"material excluded from desktop anchors")
                 Assert(DllCall("User32\IsWindowEnabled","Ptr",hwnd,"Int"),"not a disabled HWND")

@@ -166,6 +166,7 @@
         this.color.Value := s.color
         this.opacity.Value := s.opacity, this.acrylic.Value := s.acrylic, this.acrylicShadow.Value := s.acrylicShadow
         this.SetTintDraft(s.acrylicTint)
+        this.blur.Value := s.acrylicBlur
         this.iconSize.Choose(2)
         for i,n in [24,32,48,64]
             if n=s.iconSize
@@ -236,6 +237,14 @@
         this.tint.Enabled := enabled, this.tintReset.Enabled := enabled
         this.SetLabelAvailable(this.tintLabel,enabled)
         this.tintLabel.Text := profile ? "Base tint (override)" : "Base tint (" this.tint.Value "%)"
+        blurEnabled := CompositionBackdrop.GaussianRequestedByArgs() && this.acrylic.Value && this.opacity.Value<100
+        this.blur.Enabled := blurEnabled, this.blurReset.Enabled := blurEnabled
+        this.SetLabelAvailable(this.blurLabel,blurEnabled)
+        this.blurLabel.Text := "Blur strength (" this.blur.Value " px)"
+    }
+    ResetBlur() {
+        this.blur.Value := 20
+        this.UpdateBackdropFields()
     }
     SetTintDraft(value) {
         value := ContrastPolicy.NormalizeBaseTint(value)
@@ -450,7 +459,7 @@
             gridCellWidth:80+4*this.gridWidthSlider.Value,listWidth:128+8*this.listWidthSlider.Value,listRows:this.listHeightSlider.Value,listIconSize:SettingsStore.ListIconSizes[this.listRowHeightSlider.Value],
             itemView:this.itemViewField.Value=2?"List":"Grid",columns:Max(1,Min(8,Integer(this.columns.Value))),layoutMode:this.layoutMode.Value=1?"Vertical":"Horizontal",verticalColumns:Max(1,Min(8,Integer(this.verticalColumns.Value))),verticalRows:Max(1,Min(30,Integer(this.verticalRows.Value))),animationMs:Max(0,Min(600,Integer(this.animationMs.Value))),animatePortalClosing:this.animatePortalClosing.Value,hoverMs:Max(0,Min(1000,Integer(this.hover.Value))),
             closeMs:Max(100,Min(2000,Integer(this.closeField.Value))),overlayKey:Trim(this.overlay.Value),settingsKey:Trim(this.settings.Value),visibilityKey:Trim(this.visibilityKeyField.Value),hideAfterLaunch:this.hideAfterLaunch.Value,autoHideToolbar:this.autoHideToolbar.Value,autoHideMs:Max(100,Min(300000,Integer(this.autoHideMs.Value))),revealMethod:this.revealMethods[this.revealMethodField.Value],revealScope:this.revealScopeField.Value=2?"ToolbarWidth":"ScreenEdge",
-            showLabels:this.labels.Value,iconSize:Integer(this.iconSize.Text),opacity:this.opacity.Value,acrylic:this.acrylic.Value,acrylicShadow:this.acrylicShadow.Value,acrylicTint:this.TintDraftValue(),textColor:textColor,backdropHint:this.backdropHint.Text,headerHeight:Max(24,Min(64,Integer(this.headerHeight.Value))),
+            showLabels:this.labels.Value,iconSize:Integer(this.iconSize.Text),opacity:this.opacity.Value,acrylic:this.acrylic.Value,acrylicShadow:this.acrylicShadow.Value,acrylicTint:this.TintDraftValue(),acrylicBlur:SettingsStore.NormalizeBlur(this.blur.Value),textColor:textColor,backdropHint:this.backdropHint.Text,headerHeight:Max(24,Min(64,Integer(this.headerHeight.Value))),
             border:this.border.Value,rounded:this.rounded.Value,radius:Max(0,Min(20,Integer(this.radius.Value))),separators:this.separators.Value,color:color,snap:this.snap.Value,monitorIndex:monitor.index,monitorId:monitor.id,alignment:this.alignment.Text,
             offsetX:Max(-10000,Min(10000,Integer(this.offsetX.Value))),offsetY:Max(0,Min(10000,Integer(this.offsetY.Value)))}
         return cfg

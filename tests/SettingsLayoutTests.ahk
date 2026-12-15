@@ -161,6 +161,7 @@ try {
     Assert(!view.acrylic.Value,"Acrylic disabled by default")
     Assert(!view.acrylicShadow.Value && !view.acrylicShadow.Enabled,"shadow off by default and disabled without Acrylic")
     Assert(!view.tint.Enabled && view.tint.Value=36 && view.TintDraftValue()=-1,"automatic Light base tint")
+    Assert(!view.blur.Enabled && view.blur.Value=20 && view.blurLabel.Text="Blur strength (20 px)","blur defaults")
     view.acrylic.Value := 1
     view.UpdateBackdropFields()
     Assert(view.acrylicShadow.Enabled=AcrylicLegacyRequested(),"shadow preference only enabled for Legacy")
@@ -181,6 +182,15 @@ try {
     view.theme.Choose(2), view.ChangeTheme()
     Assert(view.tint.Value=36,"automatic tint follows Light default")
     Assert(view.acrylic.Gui.Hwnd=view.shell.scroll.pages[1].gui.Hwnd,"Acrylic belongs to Appearance")
+    Assert(view.blur.Enabled=CompositionBackdrop.GaussianRequestedByArgs(),"blur enabled only for new backend")
+    Assert(DllCall("User32\SendMessageW","Ptr",view.blur.Hwnd,"UInt",0x401,"Ptr",0,"Ptr",0,"Ptr")=0,"blur slider minimum")
+    Assert(DllCall("User32\SendMessageW","Ptr",view.blur.Hwnd,"UInt",0x402,"Ptr",0,"Ptr",0,"Ptr")=50,"blur slider maximum")
+    for sigma in [0,20,50] {
+        view.blur.Value := sigma, view.UpdateBackdropFields()
+        Assert(view.CollectDraft().acrylicBlur=sigma && app.settings.acrylicBlur=20,"blur edits draft only")
+    }
+    view.ResetBlur()
+    Assert(view.blur.Value=20 && view.CollectDraft().acrylicBlur=20,"reset blur")
     chooseRect := Bounds(view.textColorButton)
     backdropRect := Bounds(view.backdropHint)
     Assert(backdropRect.top-chooseRect.bottom>=8, "gap below text color button")

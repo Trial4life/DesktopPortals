@@ -56,6 +56,13 @@
         view.SetTintDraft(s.acrylicTint)
         for control in [view.tintLabel,view.tint,view.tintReset]
             control.Visible := !AcrylicLegacyRequested()
+        view.blurLabel := gui.AddText(L.At(1,14,646,170,20), "Blur strength")
+        view.blur := gui.AddSlider(L.At(1,192,642,196,26,"Range0-50 AltSubmit"),s.acrylicBlur)
+        view.blurReset := gui.AddButton(L.At(1,398,641,66,26), "Reset")
+        for control in [view.blurLabel,view.blur,view.blurReset]
+            control.Visible := !AcrylicLegacyRequested()
+        view.blur.OnEvent("Change",(*)=>view.UpdateBackdropFields())
+        view.blurReset.OnEvent("Click",(*)=>view.ResetBlur())
         view.tint.OnEvent("Change",(*)=>view.ChangeTint())
         view.tintReset.OnEvent("Click",(*)=>view.ResetTint())
         view.acrylic.OnEvent("Click",(*)=>(view.UpdateBackdropFields(),view.UpdateColorHints()))

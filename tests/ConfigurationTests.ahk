@@ -57,7 +57,8 @@ try {
     draft.itemView := "List"
     draft.gridCellWidth := 156, draft.listWidth := 320, draft.listRows := 9, draft.listIconSize := 40
     draft.theme := "Dark", draft.color := "112233", draft.opacity := 61, draft.acrylic := 1, draft.acrylicShadow := 1
-    draft.acrylicTint := 57
+    Assert(defaults.acrylicBlur=20,"factory blur sigma")
+    draft.acrylicTint := 57, draft.acrylicBlur := 30
     draft.order := ["Utilità","Work"], draft.autoHideMs := 1800, draft.verticalRows := 3
     draft.overlayKey := "#", draft.settingsKey := "^#F8", draft.visibilityKey := "#Space", draft.revealMethod := "ClickRight"
     draft.holdRevealKey := "RCtrl"
@@ -67,6 +68,7 @@ try {
     loaded := SettingsStore.Import(backup)
     Assert(loaded.acrylic && loaded.acrylicShadow,"Acrylic and shadow round-trip")
     Assert(loaded.acrylicTint=57,"base tint round-trip")
+    Assert(loaded.acrylicBlur=30,"blur round-trip")
     Assert(loaded.itemView="List","list selection survives export/import")
     Assert(loaded.listRows=9 && loaded.listIconSize=40,"list height and icon size round-trip independently of grid")
     Assert(loaded.gridCellWidth=156 && loaded.listWidth=320,"independent widths survive export/import")
@@ -103,6 +105,12 @@ try {
     IniDelete(backup,"Behavior","AutoHideMs")
     IniWrite(3,backup,"Behavior","AutoHideSeconds")
     Assert(SettingsStore.Import(backup).autoHideMs=3000,"legacy seconds migration on import")
+    IniDelete(backup,"Appearance","AcrylicBlur")
+    Assert(SettingsStore.Import(backup).acrylicBlur=20,"old INI inherits blur default")
+    for spec in [[0,0],[3,3],[20,20],[50,50],[-1,0],[51,50],["invalid",20]] {
+        IniWrite(spec[1],backup,"Appearance","AcrylicBlur")
+        Assert(SettingsStore.Import(backup).acrylicBlur=spec[2],"blur import normalized: " spec[1])
+    }
     IniDelete(backup,"Appearance","AcrylicTint")
     Assert(SettingsStore.Import(backup).acrylicTint=-1,"old INI inherits base tint")
     for tint in [0,1,25,70,75,99,100] {

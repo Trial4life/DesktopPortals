@@ -41,6 +41,25 @@ PieceContains(e,p,x,y) {
     }
     return true
 }
+UnionContains(owner,x,y) {
+    ; Query the real geometry behind the WinRT path, not the mock or HRGN.
+    io := 0, geo := 0, inside := 0
+    try {
+        io := owner.runtime.QI(owner.currentSource,"{0657AF73-53FD-47CF-84FF-C8492D2A80A3}")
+        ComCall(3,io,"Ptr*",&geo)
+        Assert(geo,"native union geometry available")
+        point := CompositionRuntime.V2(x-owner.envelope.x,y-owner.envelope.y)
+        ComCall(7,geo,"Int64",point,"Ptr",0,"Float",0.025,"Int*",&inside)
+        return inside!=0
+    } finally {
+        if geo
+            ObjRelease(geo)
+        if io
+            ObjRelease(io)
+    }
+}
+CompositionBackdrop.helperPath := A_ScriptDir "\..\assets\native\GaussianEffect.dll"
+CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\assets\native\UnionGeometry.dll"
 Assert(CompositionBackdrop.AARequestedByArgs([]),"AA enabled without arguments")
 Assert(CompositionBackdrop.AARequestedByArgs(["--composition-trace"]),"trace does not disable AA")
 Assert(CompositionBackdrop.AARequestedByArgs(["--composition-aa"]),"old opt-in remains compatible")
@@ -129,6 +148,15 @@ try {
         front.Show(Format("NA x{} y{} w400 h40",x,y))
         owner.Sync(x,y,400,40,40,0,true,0)
         Assert(!owner.failed && owner.aaEnabled && owner.aaActive,"AA actually initialized; inspect trace on failure")
+        if CompositionBackdrop.GaussianRequestedByArgs()
+            Assert(owner.materialSource="BackdropBrush" && owner.blurSigma=20,"Gaussian brush initialized; not HostBackdrop fallback")
+        else
+            Assert(owner.materialSource="HostBackdrop","HostBackdrop recovery selected")
+        if CompositionBackdrop.GaussianRequestedByArgs() {
+            Assert(owner.unionAA && owner.clipAttached && owner.aaGroups.Length=0,"Gaussian uses single root clip, not split sprites")
+            Assert(owner.currentPath && owner.currentSource,"current native geometry retained")
+        } else
+            Assert(!owner.unionAA && owner.aaGroups.Length=3,"HostBackdrop uses validated paired clips")
         hwnd := owner.hwnd, refCount := owner.refs.Length
         borrowed := CompositionBackdrop.Create(s,panel.Hwnd,owner,true)
         Assert(borrowed is CompositionPanelBackdrop,"panel borrows owner")
@@ -138,9 +166,17 @@ try {
             borrowed.Sync(x+100,y+40,200,120,n,120-n,false,{edge:"top",start:0,end:200})
             Assert(owner.aaActive && !owner.failed && owner.hwnd=hwnd,"AA stays active on adjacent cropped panel")
             Assert(owner.refs.Length=refCount,"no retained COM interfaces added per frame")
+            if owner.unionAA {
+                Assert(UnionContains(owner,x+200,y+39.5),"native union includes toolbar above join")
+                Assert(UnionContains(owner,x+200,y+40.5),"native union includes panel below join")
+                Assert(UnionContains(owner,x+200,y+40+n-.5),"native union contains last visible row")
+                Assert(!UnionContains(owner,x+200,y+40+n+.5),"native union excludes area below crop")
+                Assert(!UnionContains(owner,x+50,y+40.5),"native union excludes area beside panel")
+            }
         }
         borrowed.Sync(x+100,y+39,200,120,120,0,false,{edge:"top",start:0,end:200})
         Assert(owner.aaEnabled && !owner.aaActive && !owner.failed,"overlap uses baseline")
+        Assert(!owner.clipAttached,"baseline overlap detaches root clip")
         borrowed.Sync(x+100,y+40,200,120,120,0,false,{edge:"top",start:0,end:200})
         Assert(owner.aaActive && !owner.failed,"AA recovers on adjacent frame")
         borrowedSecond := CompositionBackdrop.Create(s,secondPanel.Hwnd,owner,true)
@@ -151,6 +187,11 @@ try {
             borrowedSecond.Sync(x+300,y+40,100,90,n,90-n,false,{edge:"top",start:0,end:100})
             Assert(owner.panels.Count=2 && owner.aaActive && !owner.failed,"two non-overlapping panels share AA material")
             Assert(owner.hwnd=hwnd && owner.refs.Length=refCount,"two-panel frames reuse existing resources")
+            if owner.unionAA {
+                Assert(UnionContains(owner,x+350,y+40+n-.5),"native union includes incoming panel")
+                Assert(!UnionContains(owner,x+350,y+40+n+.5),"native union respects incoming crop")
+                Assert(UnionContains(owner,x+200,y+40.5),"native union preserves outgoing panel")
+            }
         }
         borrowed.Hide(), panel.Hide()
         Assert(owner.panels.Count=1 && owner.panels.Has(secondPanel.Hwnd),"hiding departing panel preserves incoming region")
@@ -158,6 +199,7 @@ try {
         owner.Sync(x,y,400,40,40,0,true,0)
         Assert(owner.aaActive && owner.refs.Length=refCount && owner.hwnd=hwnd,"close reuses visual tree")
         owner.Dispose()
+        Assert(!owner.currentPath && !owner.currentSource && !owner.clipAttached,"union references cleared")
         Assert(!DllCall("User32\IsWindow","Ptr",hwnd,"Int"),"owner disposal removes HWND")
         result .= "; PASS: AA shared HWND lifecycle (visual/input still manual)"
     }
