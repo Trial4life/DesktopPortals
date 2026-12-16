@@ -1,6 +1,7 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\PortalArchive.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\PortalArchive.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -45,5 +46,4 @@ try {
     dest.SaveItemOrder("Work",[])
     Assert(!dest.HasContents("Work"),"metadata does not count as content")
 } finally DirDelete(root,true)
-MsgBox("PASS: portal item order and ZIP round trip.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: portal item order and ZIP round trip.","DesktopPortals tests")

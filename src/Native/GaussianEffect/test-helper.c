@@ -5,9 +5,9 @@
 #include <stdio.h>
 #include "GaussianEffect.c"
 typedef struct {const void *const *vt; unsigned refs;} Fake;
-static HR fakeqi(Fake *f,const GUID *id,void **p) { *p=0; if(!eq(id,&agile))return NOIF; f->refs++; *p=f; return OK; }
-static U32 fakeadd(Fake *f) {return ++f->refs;}
-static U32 fakerel(Fake *f) {return --f->refs;}
+static HR fakeqi(void *self,const GUID *id,void **p) { Fake *f=self; *p=0; if(!eq(id,&agile))return NOIF; f->refs++; *p=f; return OK; }
+static U32 fakeadd(void *self) { Fake *f=self;return ++f->refs;}
+static U32 fakerel(void *self) { Fake *f=self;return --f->refs;}
 static const void *const fakevt[]={fakeqi,fakeadd,fakerel};
 int main(void) {
     Fake a={fakevt,1},b={fakevt,1},c={fakevt,1},d={fakevt,1};

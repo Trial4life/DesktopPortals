@@ -1,6 +1,7 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\PortalArchive.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\PortalArchive.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -63,5 +64,4 @@ try {
     Assert(Reject(()=>PortalArchive.ValidateEntry("Portals/C:/Escape.lnk",false,seen)),"reject colon")
     Assert(FileRead(target)="Do not delete","shortcut target unchanged")
 } finally DirDelete(root,true)
-MsgBox("PASS: portal archive, merge and rename tests.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: portal archive, merge and rename tests.","DesktopPortals tests")

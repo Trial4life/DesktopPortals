@@ -20,9 +20,9 @@ The library is opened as data/image resources, not executed. The selected RT_GRO
 
 ## Automated checks (Windows)
 
-- `tests/IconLibraryTests.ahk`: constructs disposable PE resource fixtures with two groups, the eight original tray ICO frames, and an additional 256px PNG with alpha. It compares all 12-byte directory entry fields and image payload bytes; verifies index/resource ID selection, multiple file extensions, LoadImage at all fixture sizes, failure preservation, and portable rename/transfer/export/import. It modifies only a temporary copy of the interpreter and never executes the fixture.
-- `tests/CustomIconTests.ahk`: existing ICO workflow, original shortcut preservation, portability, archive and reset.
-- `tests/InteractionTests.ahk`, `tests/ItemDragTests.ahk`, `tests/PortalTransferTests.ahk`: unchanged test assertions, updated include lists.
+- `tests/suites/IconLibraryTests.ahk`: constructs disposable PE resource fixtures with two groups, the eight original tray ICO frames, and an additional 256px PNG with alpha. It compares all 12-byte directory entry fields and image payload bytes; verifies index/resource ID selection, multiple file extensions, LoadImage at all fixture sizes, failure preservation, and portable rename/transfer/export/import. It modifies only a temporary copy of the interpreter and never executes the fixture.
+- `tests/suites/CustomIconTests.ahk`: existing ICO workflow, original shortcut preservation, portability, archive and reset.
+- `tests/suites/InteractionTests.ahk`, `tests/suites/ItemDragTests.ahk`, `tests/suites/PortalTransferTests.ahk`: unchanged test assertions, updated include lists.
 
 The positive index mapping follows the Windows resource enumeration order with a Shell count check when available. System-library redirection and unusual resource ordering are Windows compatibility cases that require visual picker validation. If the expected group cannot be resolved, report the exact source path, icon position and error. Do not replace an unsupported group by a rasterized icon just to make the test pass.
 

@@ -15,6 +15,7 @@ Adjust the interpreter path to your actual installation.
 | `--legacy-text` | Bypass DirectWrite and use GDI+ text |
 | `--composition-tint-073` | Restore 50% Dark / 46% Light base tint |
 | `--composition-tint-072` | Restore 65% Dark / 58% Light base tint |
+| `--composition-host-backdrop` | Use the previous HostBackdrop material instead of Gaussian blur |
 | `--composition-trace` | Local Composition diagnostics |
 | `--no-composition-aa` | Use the original pixel-centre Composition region and border rendering without geometric clipping |
 | `--monitor-trace` | Local monitor identity/topology diagnostics |

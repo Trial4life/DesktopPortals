@@ -1,7 +1,8 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -144,5 +145,4 @@ try {
     snapped := SettingsStore.Import(backup)
     Assert(snapped.gridCellWidth=116 && snapped.listWidth=256,"manual INI values snap to valid steps")
 } finally DirDelete(root,true)
-MsgBox("PASS: Configuration defaults and INI round-trip.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: Configuration defaults and INI round-trip.","DesktopPortals tests")

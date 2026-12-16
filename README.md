@@ -2,16 +2,16 @@
 
 DesktopPortals is a desktop launcher for Windows, written in AutoHotkey v2. It groups shortcuts into expandable categories (portals) on a configurable toolbar. Categories and their contents are stored in regular folders on disk.
 
-The current beta, v0.3.0-beta.2, targets Windows 11 x64. It has been tested locally, but compatibility with other Windows builds, GPUs and display configurations still needs wider testing.
+The current beta, v0.3.0-beta.3, targets Windows 11 x64. It has been tested locally, but compatibility with other Windows builds, GPUs and display configurations still needs wider testing.
 
 ## Download
 
 | Package | Requirements | Start with |
 | --- | --- | --- |
-| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/DesktopPortals-v0.3.0-beta.2-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
-| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/DesktopPortals-v0.3.0-beta.2-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
+| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.3/DesktopPortals-v0.3.0-beta.3-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
+| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.3/DesktopPortals-v0.3.0-beta.3-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
 
-[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v0.3.0-beta.2) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.2/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
+[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v0.3.0-beta.3) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v0.3.0-beta.3/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
 
 The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. The AHK package contains readable scripts and uses the separately installed AutoHotkey interpreter. Verify the downloads if needed; do not disable system protections.
 
@@ -32,7 +32,7 @@ The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. T
 
 - Expandable categories with grid and list views, pagination and configurable dimensions.
 - Native Windows Shell icons, custom ICO files, and icon import from DLL, EXE and compatible resource libraries via the Windows icon picker. DirectWrite text rendering and panel animations.
-- Optional experimental Acrylic backdrop with no shadows or overlapping material surfaces, configurable colors, opacity, base tint and corner radius.
+- Optional experimental Acrylic backdrop with no shadows or overlapping material surfaces, configurable colors, opacity, base tint, Gaussian blur strength and corner radius.
 - Drag and drop from Explorer, reordering and moving items between portals, and context menus.
 - Reveal from the screen edge, auto-hide, temporary foreground overlay, portal pinning and configurable global shortcuts.
 - Multi-monitor support with persistent monitor selection, automatic fallback and reconnection detection.
@@ -41,7 +41,7 @@ The EXE is unsigned and may trigger Windows SmartScreen or antivirus warnings. T
 ## Requirements
 
 - Windows 11 x64 is the primary target. Other Windows versions and mixed-DPI setups have not been comprehensively tested.
-- A writable local folder. Normal operation does not require administrator privileges, injection into Explorer or additional libraries.
+- A writable local folder. Normal operation does not require administrator privileges or injection into Explorer. The bundled x64 native helpers must remain in `assets/native/`; no additional runtime installation is needed for them.
 - For the AHK edition or running from the repository, install AutoHotkey v2 x64. Development and testing used version 2.0.31; the minimum compatible v2 release has not been established.
 
 ## Getting started
@@ -67,7 +67,7 @@ All three global shortcuts can be reassigned or disabled. Assigning Win combinat
 
 ## Appearance and display
 
-In **Settings → Appearance**, enable **Desktop Acrylic (experimental)** to use the Windows Composition backdrop. Acrylic is off by default. Panel opacity and Base tint control the appearance; Reset restores the default base tint of 38% in Dark mode and 36% in Light mode. At zero base tint, text can be difficult to read on some backgrounds. At 100% base tint, the blur is no longer visible. Click Save to apply changes. If Composition is unavailable, the launcher can use ordinary translucency instead.
+In **Settings → Appearance**, enable **Desktop Acrylic (experimental)** to use the Windows Composition backdrop. Acrylic is off by default. Blur strength controls Gaussian standard deviation (0–50 physical pixels, default 20); zero uses an unblurred backdrop. Panel opacity and Base tint control the appearance; Reset restores the default base tint of 38% in Dark mode and 36% in Light mode. At zero base tint, text can be difficult to read on some backgrounds. At 100% base tint, the blur is no longer visible. Click Save to apply changes. If Composition is unavailable, the launcher can use ordinary translucency instead.
 
 In **Settings → Layout**, select a monitor and click Save. DesktopPortals remembers the monitor's Windows device interface when available. If that monitor is disconnected, the launcher uses the primary display and attempts to return to the selected monitor when it reconnects. A different video port, graphics driver or dock may change the device identifier. The Settings window opens on the primary display.
 
@@ -81,7 +81,7 @@ In **Settings → Layout**, select a monitor and click Save. DesktopPortals reme
 
 ## Known limitations and feedback
 
-- The experimental Acrylic backdrop differs from native Windows Acrylic and does not draw shadows. Intermittent brightness flicker has been observed when switching portals; restarting the application has resolved it in local testing.
+- The experimental Acrylic backdrop differs from native Windows Acrylic and does not draw shadows. The beta.3 renderer resolved the previously observed portal-switch flicker and seams in local testing. Intermittent brightness changes during auto-hide and delayed backdrop refresh after window transitions were observed during development but are not currently reproducible. Wider compatibility testing is needed.
 - If the preferred monitor is reconnected after startup while another display remains primary, hovering at the very top of the toolbar may occasionally fail to open a portal. Moving the pointer slightly down into the toolbar or restoring the original primary display has resolved this in local testing.
 - Desktop-layer behavior, focus, global shortcuts, mixed DPI, virtual desktops and unusual Shell drag sources need wider testing. Browser URL text drops and drag and drop between processes with different privilege levels are unsupported. Some virtual Shell items may not be accepted.
 - The application does not implement telemetry. Windows may access local or network shortcut targets. Do not share personal configuration files, shortcuts or unredacted diagnostic logs when reporting a bug.

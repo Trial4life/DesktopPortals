@@ -1,8 +1,9 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include TestSupport.ahk
 
 Assert(condition, description) {
     if !condition
@@ -109,6 +110,6 @@ try {
     Assert(IniRead(r.path,"Appearance","CornerRadius")=20,"saved radius bounded")
     IniDelete(r.path,"Appearance","CornerRadius")
     Assert(SettingsStore(root).radius=7,"missing corner radius uses new default")
-    MsgBox("PASS: repository and settings checks.", "DesktopPortals tests")
+
 } finally DirDelete(root, true)
-ExitApp()
+DPTestComplete("PASS: repository and settings checks.", "DesktopPortals tests")

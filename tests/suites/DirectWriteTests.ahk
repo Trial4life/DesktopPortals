@@ -1,6 +1,7 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Platform\DirectWriteText.ahk
-#Include ..\src\Platform\LayeredCanvas.ahk
+#Include ..\..\src\Platform\DirectWriteText.ahk
+#Include ..\..\src\Platform\LayeredCanvas.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -70,9 +71,9 @@ try {
     c.Text("Inventor",8,8,144,42,LayeredCanvas.Color("17212D"),13,0,false,false,false)
     DllCall("Gdiplus\GdipFlush","Ptr",c.g,"Int",1)
     Assert(DllCall("Ntdll\RtlCompareMemory","Ptr",expected,"Ptr",c.bits,"UPtr",expected.Size,"UPtr")=expected.Size,"exact fallback")
-    MsgBox("PASS: DirectWrite alpha, clipping, cache, scaling and fallback.","DesktopPortals tests")
+
 } finally {
     c.Dispose()
     LayeredCanvas.Stop()
 }
-ExitApp()
+DPTestComplete("PASS: DirectWrite alpha, clipping, cache, scaling and fallback.","DesktopPortals tests")

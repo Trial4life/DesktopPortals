@@ -1,7 +1,8 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\PortalArchive.ahk
-#Include ..\src\Services\IconProvider.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\PortalArchive.ahk
+#Include ..\..\src\Services\IconProvider.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -20,7 +21,7 @@ try {
     repo.Create("Design"), repo.Create("Tools")
     folder := repo.root "\Design"
     DirCreate(repo.root "\.assets\nested"), DirCreate(folder "\.other")
-    fixture := A_ScriptDir "\..\assets\tray\desktopportals-tray.ico"
+    fixture := A_ScriptDir "\..\..\assets\tray\desktopportals-tray.ico"
     FileCopy(fixture,repo.root "\.assets\nested\Library.ico")
     FileAppend("not an asset",folder "\.other\Skip.txt","UTF-8-RAW")
     target := root "\Target.txt"
@@ -63,5 +64,4 @@ try {
     Assert(PortalRepository.FindIcon(restored)="" && SameBytes(restored,original),"reset only removes managed copy")
     Assert(FileRead(target)="original target" && FileExist(fixture),"original files remain intact")
 } finally DirDelete(root,true)
-MsgBox("PASS: private directories, portable icons and backup tests.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: private directories, portable icons and backup tests.","DesktopPortals tests")

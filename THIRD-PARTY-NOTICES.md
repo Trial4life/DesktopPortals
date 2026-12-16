@@ -11,9 +11,13 @@ The provided Windows x64 executable contains AutoHotkey v2.0.31. The AutoHotkey 
 - Upstream license: https://raw.githubusercontent.com/AutoHotkey/AutoHotkey/v2.0.31/license.txt
 - Compiler: https://github.com/AutoHotkey/Ahk2Exe
 
-The corresponding DesktopPortals source is the `v0.3.0-beta.2` tag of this repository. For the standalone binary, the same GitHub release must make the corresponding AutoHotkey runtime source available without charge (including any modifications and required build files/dependencies), in addition to the application source. The upstream source link identifies the expected unmodified base; it does not establish that the submitted runtime has no modifications. See `docs/BUILD.md` in the source repository and the release notes.
+The corresponding DesktopPortals source is the `v0.3.0-beta.3` tag of this repository. For the standalone binary, the same GitHub release must make the corresponding AutoHotkey runtime source available without charge (including any modifications and required build files/dependencies), in addition to the application source. The upstream source link identifies the expected unmodified base; it does not establish that the submitted runtime has no modifications. See `docs/BUILD.md` in the source repository and the release notes.
 
 The separate AHK package does not distribute the runtime. Users obtain AutoHotkey independently from its official project.
+
+## Bundled native helpers
+
+`GaussianEffect.dll` and `UnionGeometry.dll` are DesktopPortals components under GPL-3.0-only, not redistributions of Windows system DLLs. Corresponding C source, build commands and tests are in `src/Native/`. They call Windows graphics interfaces and require no separately installed C runtime. Both portable editions include these helpers. The exact release tag provides their corresponding source.
 
 ## Assets and screenshots
 

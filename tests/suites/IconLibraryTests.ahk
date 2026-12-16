@@ -1,8 +1,9 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\IconLibrary.ahk
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\PortalArchive.ahk
-#Include ..\src\Services\IconProvider.ahk
+#Include ..\..\src\Services\IconLibrary.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\PortalArchive.ahk
+#Include ..\..\src\Services\IconProvider.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -100,7 +101,7 @@ if DirExist(root)
     throw Error("Test folder already exists.")
 DirCreate(root)
 try {
-    original := A_ScriptDir "\..\assets\tray\desktopportals-tray.ico"
+    original := A_ScriptDir "\..\..\assets\tray\desktopportals-tray.ico"
     raw := FileRead(original,"RAW"), frames := ParseIcoFrames(raw)
     png := PngFixture(), header := Buffer(12,0)
     NumPut("UShort",1,"UShort",32,"UInt",png.Size,header,4)
@@ -154,5 +155,4 @@ try {
     dest.ResetCustomIcon("Tools",restored)
     Assert(PortalRepository.FindIcon(restored)="" && SameBytes(FileRead(restored,"RAW"),shortcut),"reset only removes sidecar")
 } finally DirDelete(root,true)
-MsgBox("PASS: original multiresolution frames, PNG alpha, two resource groups, portable storage, validation and backup.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: original multiresolution frames, PNG alpha, two resource groups, portable storage, validation and backup.","DesktopPortals tests")

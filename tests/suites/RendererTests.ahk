@@ -1,14 +1,17 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Platform\ShellDropData.ahk
-#Include ..\src\Platform\ShellDropTarget.ahk
-#Include ..\src\Platform\DirectWriteText.ahk
-#Include ..\src\Platform\LayeredCanvas.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
-#Include ..\src\UI\PortalLayout.ahk
-#Include ..\src\UI\ToolbarView.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Platform\ShellDropData.ahk
+#Include ..\..\src\Platform\ShellDropTarget.ahk
+#Include ..\..\src\Platform\DirectWriteText.ahk
+#Include ..\..\src\Platform\LayeredCanvas.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\UI\PortalLayout.ahk
+#Include ..\..\src\UI\ToolbarView.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -220,9 +223,9 @@ try {
     Assert(!PortalLayout.RevealZone(0,38,100,200,30,0,0,1920,8),"full edge excludes below strip")
     Assert(!PortalLayout.RevealZone(0,-1,100,200,30,0,0,1920,8),"full edge excludes above monitor")
     Assert(PortalLayout.RevealZone(-1920,-100,-1800,200,30,-1920,-100,0,8),"full edge supports negative monitor coordinates")
-    MsgBox("PASS: renderer, layout, animation math and hit-region checks.","DesktopPortals tests")
+
 } finally {
     c.Dispose()
     LayeredCanvas.Stop()
 }
-ExitApp()
+DPTestComplete("PASS: renderer, layout, animation math and hit-region checks.","DesktopPortals tests")

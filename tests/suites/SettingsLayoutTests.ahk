@@ -1,25 +1,28 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
-#Include ..\src\Services\StartupShortcut.ahk
-#Include ..\src\Services\PortalRepository.ahk
-#Include ..\src\Services\PortalArchive.ahk
-#Include ..\src\Core\AppInfo.ahk
-#Include ..\src\UI\Settings\SettingsDialogLayout.ahk
-#Include ..\src\UI\Settings\SettingsSidebar.ahk
-#Include ..\src\UI\Settings\SettingsScrollHost.ahk
-#Include ..\src\UI\Settings\SettingsWindow.ahk
-#Include ..\src\UI\Settings\CategoriesPage.ahk
-#Include ..\src\UI\Settings\HotkeysPage.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
-#Include ..\src\UI\Settings\AppearancePage.ahk
-#Include ..\src\UI\Settings\LayoutPage.ahk
-#Include ..\src\UI\Settings\BehaviorPage.ahk
-#Include ..\src\UI\Settings\ConfigurationPage.ahk
-#Include ..\src\UI\SettingsView.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Services\StartupShortcut.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Services\PortalArchive.ahk
+#Include ..\..\src\Core\AppInfo.ahk
+#Include ..\..\src\UI\Settings\SettingsDialogLayout.ahk
+#Include ..\..\src\UI\Settings\SettingsSidebar.ahk
+#Include ..\..\src\UI\Settings\SettingsScrollHost.ahk
+#Include ..\..\src\UI\Settings\SettingsWindow.ahk
+#Include ..\..\src\UI\Settings\CategoriesPage.ahk
+#Include ..\..\src\UI\Settings\HotkeysPage.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\UI\Settings\AppearancePage.ahk
+#Include ..\..\src\UI\Settings\LayoutPage.ahk
+#Include ..\..\src\UI\Settings\BehaviorPage.ahk
+#Include ..\..\src\UI\Settings\ConfigurationPage.ahk
+#Include ..\..\src\UI\SettingsView.ahk
+#Include TestSupport.ahk
+
+SettingsSidebar.assetDirectory := A_ScriptDir "\..\..\assets\settings"
 
 Assert(condition, description) {
     if !condition
@@ -391,5 +394,4 @@ try {
         view.Close()
     DirDelete(root,true)
 }
-MsgBox("PASS: Settings layout and field dependencies.", "DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: Settings layout and field dependencies.", "DesktopPortals tests")

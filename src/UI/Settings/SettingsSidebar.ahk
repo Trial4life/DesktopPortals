@@ -1,6 +1,8 @@
 ﻿; Borderless bitmap navigation rows. Native picture controls provide the
 ; click target; the rounded background, icon and label are one image.
 class SettingsSidebar {
+    ; Optional explicit asset directory for isolated test scripts.
+    static assetDirectory := ""
     __New(gui,callback) {
         this.gui := gui, this.callback := callback, this.disposed := false
         this.names := ["Appearance","Categories","Layout","Behavior","Hotkeys","Configuration"]
@@ -12,9 +14,12 @@ class SettingsSidebar {
         gui.SetFont("s17 w600","Segoe UI")
         this.heading := gui.AddText("x14 y20 w180 h36","Settings")
         gui.SetFont("s10 w400","Segoe UI")
-        assetDir := A_ScriptDir "\assets\settings"
-        if !DirExist(assetDir)
-            assetDir := A_ScriptDir "\..\assets\settings"
+        assetDir := SettingsSidebar.assetDirectory
+        if assetDir = "" {
+            assetDir := A_ScriptDir "\assets\settings"
+            if !DirExist(assetDir)
+                assetDir := A_ScriptDir "\..\assets\settings"
+        }
         scale := A_ScreenDPI/96
         try {
             for i,name in this.names {

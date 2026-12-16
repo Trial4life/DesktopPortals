@@ -2,16 +2,19 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
-## [Unreleased]
+## [0.3.0-beta.3]
 
 ### Added
+- Configurable Gaussian blur strength (0–50 physical pixels, default 20) for Composition Acrylic. Zero uses the unblurred backdrop.
 - Optional Animate portal closing checkbox in Behavior (enabled by default). Turning it off keeps opening animations and toolbar visibility motion unchanged, but closes individual portals immediately, including when switching tabs.
 
 ### Changed
+- Use a single shared Gaussian backdrop and tint with a unified antialiased geometric clip. Keep HostBackdrop as an explicit recovery mode and initialization fallback.
 - Antialiased Acrylic corners using Composition geometric clips and conservative window regions. Preserve the shared material, with pixel-centre region fallback if geometric clipping is unavailable or foreground bounds overlap. Non-Acrylic rendering is unchanged.
 - Restored the default corner radius to 7 logical pixels. Reduced the selectable range to 0–20 logical pixels; previously saved values above 20 are clamped on load. List panels also cap their effective radius according to the row height, without changing the saved preference.
 
 ### Fixed
+- Resolve portal-switch brightness flicker and material seams in local visual testing with the new Gaussian renderer. Intermittent backdrop refresh and auto-hide brightness changes remain under observation.
 - Prevent the monitor-sized Composition backdrop from being classified as a fullscreen window by the Windows Shell, avoiding unintended activation of Do not disturb during reveal.
 - Animate outgoing and incoming portals concurrently on compatible non-overlapping panel switches, with no delay before the new panel opens. Keep immediate replacement for overlapping bounds, opposite edges and legacy Acrylic helpers to preserve material and input behavior.
 - Animate the panel-only collapse after the configured hover close delay, keeping the toolbar visible. Returning to the closing panel or its tab reverses the slide; zero-duration animations remain immediate.

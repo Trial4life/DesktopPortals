@@ -1,10 +1,11 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -17,8 +18,8 @@ CheckRegion(owner,x,y,inside) {
         Assert(InRegion(region,x-owner.envelope.x,y-owner.envelope.y)=inside,"expected material hit-test region at " x "," y)
     } finally DllCall("Gdi32\DeleteObject","Ptr",region)
 }
-CompositionBackdrop.helperPath := A_ScriptDir "\..\assets\native\GaussianEffect.dll"
-CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\assets\native\UnionGeometry.dll"
+CompositionBackdrop.helperPath := A_ScriptDir "\..\..\assets\native\GaussianEffect.dll"
+CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\..\assets\native\UnionGeometry.dll"
 Assert(CompositionBackdrop.GaussianRequestedByArgs([]),"Gaussian default in trial")
 Assert(!CompositionBackdrop.GaussianRequestedByArgs(["--composition-host-backdrop"]),"explicit HostBackdrop recovery")
 Assert(!CompositionBackdrop.GaussianRequestedByArgs(["--acrylic-dwm"]),"legacy remains independent")
@@ -182,4 +183,4 @@ try {
         owner.Dispose()
     panel.Destroy(), front.Destroy()
 }
-MsgBox(result,"Composition tests")
+DPTestComplete(result,"Composition tests")

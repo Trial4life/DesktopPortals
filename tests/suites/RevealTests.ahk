@@ -1,7 +1,8 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Platform\RevealGesture.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\UI\PortalLayout.ahk
+#Include ..\..\src\Platform\RevealGesture.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\UI\PortalLayout.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -111,5 +112,4 @@ Assert(!session.ShouldRelease(100,9001,false,false,0,false,750),"drag release al
 Assert(session.ShouldRelease(100,9750,false,false,0,false,750),"promotion expires after drag")
 session.Reset()
 Assert(!session.active && !session.ForegroundChanged(200),"reset clears promotion and foreground")
-MsgBox("PASS: reveal geometry, gestures and desktop band policy.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: reveal geometry, gestures and desktop band policy.","DesktopPortals tests")

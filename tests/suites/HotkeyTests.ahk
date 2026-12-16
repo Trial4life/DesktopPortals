@@ -1,6 +1,7 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Ignore
-#Include ..\src\Services\HotkeyManager.ahk
+#Include ..\..\src\Services\HotkeyManager.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -59,5 +60,4 @@ try {
     Assert(manager.registered.Count=3 && !manager.IsCurrent(3,tap),"re-register cleanly with new entries")
 } finally manager.Dispose()
 Assert(manager.registered.Count=0,"dispose clears all registrations")
-MsgBox("PASS: Hotkey registration and lifecycle. Physical keyboard testing still required.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: Hotkey registration and lifecycle. Physical keyboard testing still required.","DesktopPortals tests")

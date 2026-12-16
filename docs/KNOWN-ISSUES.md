@@ -1,13 +1,13 @@
-# Known issues — first public beta
+# Known issues — beta.3
 
 These are observations, not confirmed root causes. They do not prevent normal use on the locally tested setup. Report other configurations via GitHub Issues.
 
-## Intermittent Acrylic brightness flicker when switching portals
+## Acrylic backdrop refresh and brightness transitions
 
-- Observed with experimental Composition Acrylic enabled. The toolbar can briefly brighten during a portal switch; restarting DesktopPortals has cleared the symptom. No stable reproduction sequence is known.
-- Full portal animations are intentionally retained. The material region and compositor state are plausible factors, not a confirmed root cause.
-- Workaround: exit via the tray and restart; ordinary transparency remains available if needed.
-- Diagnostics: record Acrylic state, tint, opacity, Windows build, GPU, refresh rate, monitor layout and whether a fresh process reproduces the problem. An optional `--composition-trace` log can help, though tracing may alter timing.
+- The original portal-switch flicker and material seams were resolved in local beta.3 testing with Gaussian blur and unified geometric antialiasing. Broader compatibility is not yet established.
+- Intermittent darkening shortly before auto-hide and delayed backdrop refresh after window minimization were observed during development. Neither was reproduced in the last local test session; root causes are not confirmed.
+- Normal changes in sampled background as the desktop stacking order changes are expected. Abrupt stale or incorrect material is worth reporting.
+- Record Windows build, GPU, monitor layout, Acrylic settings, reveal mode and exact steps. A restart may help. `--composition-trace` and `--desktop-layer-trace` can aid diagnosis but may affect timing. Redact personal information before sharing logs.
 
 ## Top-edge hover after reconnecting a preferred monitor
 

@@ -1,10 +1,11 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -239,5 +240,4 @@ try {
         back.Dispose()
     front.Destroy()
 }
-MsgBox(result,"DesktopPortals Acrylic tests")
-ExitApp()
+DPTestComplete(result,"DesktopPortals Acrylic tests")

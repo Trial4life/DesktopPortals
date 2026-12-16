@@ -1,16 +1,17 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
-#Include ..\src\Platform\ShellDropData.ahk
-#Include ..\src\Platform\ShellDropTarget.ahk
-#Include ..\src\Platform\DirectWriteText.ahk
-#Include ..\src\Platform\LayeredCanvas.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
-#Include ..\src\UI\PortalLayout.ahk
-#Include ..\src\UI\ToolbarView.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Platform\ShellDropData.ahk
+#Include ..\..\src\Platform\ShellDropTarget.ahk
+#Include ..\..\src\Platform\DirectWriteText.ahk
+#Include ..\..\src\Platform\LayeredCanvas.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\UI\PortalLayout.ahk
+#Include ..\..\src\UI\ToolbarView.ahk
+#Include TestSupport.ahk
 
 Assert(condition, description) {
     if !condition
@@ -46,5 +47,4 @@ try {
     LayeredCanvas.Stop()
     DirDelete(root,true)
 }
-MsgBox("PASS: toolbar startup and insertion marker regression.", "DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: toolbar startup and insertion marker regression.", "DesktopPortals tests")

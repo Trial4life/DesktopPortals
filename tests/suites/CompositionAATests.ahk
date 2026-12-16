@@ -1,10 +1,11 @@
 ﻿#Requires AutoHotkey v2.0 64-bit
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
-#Include ..\src\Platform\DesktopLayer.ahk
-#Include ..\src\Platform\AcrylicBackdrop.ahk
-#Include ..\src\Platform\CompositionBackdrop.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Platform\DesktopLayer.ahk
+#Include ..\..\src\Platform\AcrylicBackdrop.ahk
+#Include ..\..\src\Platform\CompositionBackdrop.ahk
+#Include TestSupport.ahk
 
 Assert(ok,message) {
     if !ok
@@ -58,8 +59,8 @@ UnionContains(owner,x,y) {
             ObjRelease(io)
     }
 }
-CompositionBackdrop.helperPath := A_ScriptDir "\..\assets\native\GaussianEffect.dll"
-CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\assets\native\UnionGeometry.dll"
+CompositionBackdrop.helperPath := A_ScriptDir "\..\..\assets\native\GaussianEffect.dll"
+CompositionBackdrop.unionHelperPath := A_ScriptDir "\..\..\assets\native\UnionGeometry.dll"
 Assert(CompositionBackdrop.AARequestedByArgs([]),"AA enabled without arguments")
 Assert(CompositionBackdrop.AARequestedByArgs(["--composition-trace"]),"trace does not disable AA")
 Assert(CompositionBackdrop.AARequestedByArgs(["--composition-aa"]),"old opt-in remains compatible")
@@ -212,4 +213,4 @@ try {
         owner.Dispose()
     secondPanel.Destroy(), panel.Destroy(), front.Destroy()
 }
-MsgBox(result,"Composition AA tests")
+DPTestComplete(result,"Composition AA tests")

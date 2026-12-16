@@ -1,7 +1,8 @@
 #Requires AutoHotkey v2.0
-#Include ..\src\Services\ContrastPolicy.ahk
-#Include ..\src\Services\MonitorIdentity.ahk
-#Include ..\src\Services\SettingsStore.ahk
+#Include ..\..\src\Services\ContrastPolicy.ahk
+#Include ..\..\src\Services\MonitorIdentity.ahk
+#Include ..\..\src\Services\SettingsStore.ahk
+#Include TestSupport.ahk
 Assert(condition,message) {
     if !condition
         throw Error("FAIL: " message)
@@ -81,5 +82,4 @@ Assert(native.rows.Length=MonitorGetCount(),"native active display enumeration")
 for row in native.rows
     if row.id!=""
         identifiable++
-MsgBox("PASS: monitor identity/resolution/persistence; " identifiable "/" native.rows.Length " native display(s) identifiable. Physical unplug/replug still requires manual testing.","Monitor identity tests")
-ExitApp()
+DPTestComplete("PASS: monitor identity/resolution/persistence; " identifiable "/" native.rows.Length " native display(s) identifiable. Physical unplug/replug still requires manual testing.","Monitor identity tests")

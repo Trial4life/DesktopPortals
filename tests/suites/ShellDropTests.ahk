@@ -1,7 +1,8 @@
 #Requires AutoHotkey v2.0
-#Include ..\src\Platform\ShellDropData.ahk
-#Include ..\src\Platform\ShellDropTarget.ahk
-#Include ..\src\Services\PortalRepository.ahk
+#Include ..\..\src\Platform\ShellDropData.ahk
+#Include ..\..\src\Platform\ShellDropTarget.ahk
+#Include ..\..\src\Services\PortalRepository.ahk
+#Include TestSupport.ahk
 
 Assert(condition,description) {
     if !condition
@@ -115,5 +116,4 @@ try {
     ShellDropTarget.Stop()
     DirDelete(root,true)
 }
-MsgBox("PASS: native drop registration, data object, and PIDL shortcut tests.`n`n" virtualNote,"DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: native drop registration, data object, and PIDL shortcut tests.`n`n" virtualNote,"DesktopPortals tests")

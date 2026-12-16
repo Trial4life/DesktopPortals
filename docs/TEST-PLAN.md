@@ -4,29 +4,29 @@ This is a test procedure, not a statement that all tests have passed. The baseli
 
 ## Automated and interactive scripts
 
-Run the following separately from the repository root with AutoHotkey v2 x64. Many scripts use message boxes and native GUI/COM objects; a headless CI success is not a substitute for interactive Windows validation. Read each script before execution and record failures; do not assume automation is unattended.
+Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in isolated processes, or use `tests/Run-Tests.ps1` for unattended execution (see [building](BUILD.md)). Individual AHK scripts can still be run separately. Tests use native GUI/COM objects and need an interactive Windows session; an automated pass is not a substitute for manual visual validation.
 
-- `tests/AcrylicTests.ahk`
-- `tests/CompositionTests.ahk`
-- `tests/CompositionAATests.ahk`
-- `tests/ConfigurationTests.ahk`
-- `tests/CustomIconTests.ahk`
-- `tests/IconLibraryTests.ahk` (beta.2)
-- `tests/DirectWriteTests.ahk`
-- `tests/HotkeyTests.ahk`
-- `tests/InteractionTests.ahk`
-- `tests/ItemDragTests.ahk`
-- `tests/MonitorIdentityTests.ahk`
-- `tests/PortalArchiveTests.ahk`
-- `tests/PortalOrderTests.ahk`
-- `tests/PortalTransferTests.ahk`
-- `tests/RendererTests.ahk`
-- `tests/RepositoryTests.ahk`
-- `tests/RevealTests.ahk`
-- `tests/SettingsLayoutTests.ahk`
-- `tests/ShellDropTests.ahk`
-- `tests/StartupShortcutTests.ahk`
-- `tests/StartupTests.ahk`
+- `tests/suites/AcrylicTests.ahk`
+- `tests/suites/CompositionTests.ahk`
+- `tests/suites/CompositionAATests.ahk`
+- `tests/suites/ConfigurationTests.ahk`
+- `tests/suites/CustomIconTests.ahk`
+- `tests/suites/IconLibraryTests.ahk` (beta.2)
+- `tests/suites/DirectWriteTests.ahk`
+- `tests/suites/HotkeyTests.ahk`
+- `tests/suites/InteractionTests.ahk`
+- `tests/suites/ItemDragTests.ahk`
+- `tests/suites/MonitorIdentityTests.ahk`
+- `tests/suites/PortalArchiveTests.ahk`
+- `tests/suites/PortalOrderTests.ahk`
+- `tests/suites/PortalTransferTests.ahk`
+- `tests/suites/RendererTests.ahk`
+- `tests/suites/RepositoryTests.ahk`
+- `tests/suites/RevealTests.ahk`
+- `tests/suites/SettingsLayoutTests.ahk`
+- `tests/suites/ShellDropTests.ahk`
+- `tests/suites/StartupShortcutTests.ahk`
+- `tests/suites/StartupTests.ahk`
 
 ## Manual acceptance gates
 

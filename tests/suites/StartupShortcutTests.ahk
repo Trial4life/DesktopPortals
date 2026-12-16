@@ -1,5 +1,6 @@
 ﻿#Requires AutoHotkey v2.0
-#Include ..\src\Services\StartupShortcut.ahk
+#Include ..\..\src\Services\StartupShortcut.ahk
+#Include TestSupport.ahk
 
 Assert(condition,message) {
     if !condition
@@ -33,5 +34,4 @@ try {
         blocked := true
     Assert(blocked,"unrelated shortcut not overwritten")
 } finally DirDelete(root,true)
-MsgBox("PASS: isolated Startup shortcut registration tests.","DesktopPortals tests")
-ExitApp()
+DPTestComplete("PASS: isolated Startup shortcut registration tests.","DesktopPortals tests")
