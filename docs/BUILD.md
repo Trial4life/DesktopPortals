@@ -4,11 +4,11 @@ Build each release from its exact source revision. Do not reuse an executable fr
 
 ## Source and build recipe
 
-Use the source at the release tag. The original source entry point is `DesktopPortals.ahk`; all its Include directives are resolved from the checked-in source tree. No generated sources are required for DesktopPortals itself.
+Use the exact committed release source (or its release tag once published). The original source entry point is `DesktopPortals.ahk`; all its Include directives are resolved from the checked-in source tree. No generated sources are required for DesktopPortals itself.
 
 Use the official [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe) tool and the official AutoHotkey v2.0.31 x64 base from [the release](https://github.com/AutoHotkey/AutoHotkey/releases/tag/v2.0.31). In the GUI select the entry point, output `DesktopPortals.exe`, and select the x64 v2.0.31 base. If setting the icon, select `assets/tray/desktopportals-tray.ico`. Use no executable packer for new builds. Keep the application `assets/` directory beside the binary. The entry point uses `A_IsCompiled` for startup shortcut creation.
 
-## Native helpers (beta.3)
+## Native helpers
 
 Both portable editions require `assets/native/GaussianEffect.dll` and `assets/native/UnionGeometry.dll`. These are project-built x64 DLLs with GPL-3.0-only source. Keep them alongside the application; do not assume Ahk2Exe embeds them. The checked-in DLLs are the locally tested helper binaries. To rebuild with Clang and LLD installed and on PATH, run from the repository root:
 

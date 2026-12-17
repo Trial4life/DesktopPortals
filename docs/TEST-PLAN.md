@@ -1,4 +1,4 @@
-﻿# Beta acceptance plan
+﻿# Release acceptance plan
 
 This is a test procedure, not a statement that all tests have passed. The baseline was accepted by its maintainer on a local Windows configuration (AHK 2.0.31 x64, Windows build 26300 in lab logs). The authoring environment cannot execute Windows/AHK GUI tests. Record results with the exact source tag/commit, Windows build, runtime, monitors, scaling, and GPU. Use a disposable working directory and trusted test shortcuts; never point tests at a real portal archive. Exit the normal launcher first to avoid hotkey and window conflicts.
 
@@ -53,9 +53,9 @@ Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in i
 
 ## Release record
 
-Keep an actual record of pass/fail/not tested. For beta, known non-blocking issues may be documented; startup crashes, data loss, mouse blocking, broken persistence or repeatable significant regressions should block publication. Run source and any compiled distribution from a clean extracted package. Publish only tested artifacts from the same commit as the release tag.
+Keep an actual record of pass/fail/not tested. For a stable release, known non-blocking issues may be documented; startup crashes, data loss, mouse blocking, broken persistence or repeatable significant regressions should block publication. Run source and any compiled distribution from a clean extracted package. Publish only tested artifacts from the same commit as the release tag.
 
-## Targeted regression checks before beta.1 publication
+## Historical targeted regression checks before beta.1 publication
 
 The initial staging package was tested by the maintainer: 15 of 19 scripts passed; four reported failures or warnings. The revised tests below still require Windows execution. The application source is unchanged.
 
@@ -68,6 +68,6 @@ The initial staging package was tested by the maintainer: 15 of 19 scripts passe
 
 Run the four revised scripts with no recovery flags and the normal launcher exited. Record PASS/FAIL/SKIP, including the complete ShellDropTests message and HRESULT if applicable. A conditional SKIP is not evidence that the skipped namespace works. Repeat all 19 scripts against the final release candidate if practical, and perform an interactive Shell drop from the Start menu/Explorer where supported.
 
-## Beta.2 icon-library checks
+## Historical beta.2 icon-library checks
 
 Run `IconLibraryTests.ahk` and `CustomIconTests.ahk` before publishing beta.2. The maintainer reports successful manual use of the native picker; automated results are recorded separately. See [the targeted test guide](ICON-LIBRARY-TEST.md) for native picker, multiresolution, cancellation, system MUN, and portability checks. The new suite was prepared but has not been executed on Windows in the authoring environment.

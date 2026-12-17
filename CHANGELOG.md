@@ -2,6 +2,12 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [1.0.0] — First stable release
+
+- Promote the beta.3 feature set to the first stable release following local regression testing and everyday use.
+- Update release documentation and version metadata. No functional changes to the launcher or native rendering helpers.
+- Desktop Acrylic remains optional and experimental; documented compatibility limitations remain applicable.
+
 ## [0.3.0-beta.3]
 
 ### Added
