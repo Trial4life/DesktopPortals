@@ -54,7 +54,7 @@
         tray.Add("Show / hide desktop bar", (*) => this.ToggleHidden())
         tray.Add("Open portals folder", (*) => this.Launch(this.repo.root, false))
         tray.Add("Create portal", (*) => this.CreatePortal())
-        tray.Add("Settings", (*) => this.OpenSettings())
+        tray.Add("Settings", (*) => this.OpenSettings(true))
         tray.Add("Refresh", (*) => this.Refresh())
         tray.Add()
         tray.Add("Exit", (*) => ExitApp())
@@ -1559,9 +1559,8 @@
             this.Place()
         }
     }
-    OpenSettings() {
+    OpenSettings(fromTray := false) {
         this.ReleaseDesktopReveal()
-        area := SettingsDialogLayout.PrimaryArea()
         if this.drag && this.drag.kind="item" {
             drag := this.drag, this.drag := 0
             this.ClearItemPreview()
@@ -1578,6 +1577,7 @@
             this.ToDesktop()
         else if !this.pinned
             this.ClosePanel()
+        area := fromTray ? SettingsDialogLayout.TrayArea() : SettingsDialogLayout.MonitorArea(this.settings.ActiveMonitor())
         this.settingsView := SettingsView(this,area)
     }
     ApplySettings(cfg) {

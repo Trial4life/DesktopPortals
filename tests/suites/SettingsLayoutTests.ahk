@@ -63,6 +63,13 @@ try {
         uhd := SettingsDialogLayout.InitialRect({left:0,top:0,right:3840,bottom:2112,screenHeight:2160},scale,0,40)
         Assert(uhd.h=Round(834*scale)+40,"4K height capped to longest page plus chrome and frame")
     }
+    Loop MonitorGetCount() {
+        area := SettingsDialogLayout.MonitorArea(A_Index)
+        MonitorGetWorkArea(A_Index,&wl,&wt,&wr,&wb)
+        Assert(area.left=wl && area.top=wt && area.right=wr && area.bottom=wb,"selected monitor work area")
+    }
+    trayArea := SettingsDialogLayout.TrayArea()
+    Assert(trayArea.right>trayArea.left && trayArea.bottom>trayArea.top,"tray work area valid")
     primary := SettingsDialogLayout.PrimaryArea(), window := Bounds(view.gui)
     Assert(window.left>=primary.left && window.top>=primary.top && window.right<=primary.right && window.bottom<=primary.bottom,"opens on primary work area")
     expected := SettingsDialogLayout.InitialRect(primary,A_ScreenDPI/96,view.shell.fixedWindowWidth,view.shell.frameHeight)
@@ -74,6 +81,8 @@ try {
     view.shell.OnGetMinMaxInfo(0,limits.Ptr,0x24,view.gui.Hwnd)
     Assert(NumGet(limits,36,"Int")=expected.h,"vertical resize capped at initial maximum")
     Assert(NumGet(limits,28,"Int")<=NumGet(limits,36,"Int"),"minimum does not exceed maximum")
+    actualArea := SettingsDialogLayout.WindowArea(view.gui.Hwnd)
+    Assert(actualArea && actualArea.left=primary.left && actualArea.top=primary.top,"window monitor lookup")
     ; Force a small viewport for the scroll regressions even on Full HD.
     view.gui.Show("h" SettingsDialogLayout.MinHeight)
     Sleep(100)

@@ -27,10 +27,32 @@
         return gui.AddText(Format("x{} y{} w{} h18",x+8,y,captionW),title)
     }
     static PrimaryArea() {
-        index := MonitorGetPrimary()
+        return this.MonitorArea(MonitorGetPrimary())
+    }
+    static MonitorArea(index) {
         MonitorGet(index,&left,&top,&right,&bottom)
         MonitorGetWorkArea(index,&wl,&wt,&wr,&wb)
         return {left:wl,top:wt,right:wr,bottom:wb,screenHeight:bottom-top}
+    }
+    static TrayArea() {
+        ; The notification area belongs to the main Explorer taskbar.
+        ; Resolve its actual monitor rather than assuming it is primary.
+        taskbar := DllCall("User32\FindWindowW","Str","Shell_TrayWnd","Ptr",0,"Ptr")
+        if taskbar {
+            tray := DllCall("User32\FindWindowExW","Ptr",taskbar,"Ptr",0,"Str","TrayNotifyWnd","Ptr",0,"Ptr")
+            area := this.WindowArea(tray ? tray : taskbar)
+            if area
+                return area
+        }
+        return this.PrimaryArea()
+    }
+    static WindowArea(hwnd) {
+        monitor := DllCall("User32\MonitorFromWindow","Ptr",hwnd,"UInt",2,"Ptr")
+        info := Buffer(40,0)
+        NumPut("UInt",40,info,0)
+        if !monitor || !DllCall("User32\GetMonitorInfoW","Ptr",monitor,"Ptr",info,"Int")
+            return 0
+        return {left:NumGet(info,20,"Int"),top:NumGet(info,24,"Int"),right:NumGet(info,28,"Int"),bottom:NumGet(info,32,"Int"),screenHeight:NumGet(info,16,"Int")-NumGet(info,8,"Int")}
     }
     static ScrollbarWidth(scale := 1) {
         ; Reserve the native vertical bar even on pages that do not need it.

@@ -28,7 +28,7 @@ Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel
 
 ## Settings and persistence
 
-Settings uses a fixed logical width and vertical resizing, capped to the primary work area, 880/1080 of screen height and content height. Native controls and hidden-page presentation prevent repaint artifacts. The scrollbar is shown only when required. Settings draft changes are transactional except explicit filesystem actions. Keep schema 20 and optional `Appearance.AcrylicTint`, `Appearance.AcrylicBlur` and `Layout.MonitorDeviceId` backward-compatible. Orders are stored in `.desktopportals-order.txt` at portal root/category level. Preserve dot-prefixed resource folders and actual shortcut targets on archive operations.
+Settings uses a fixed logical width and vertical resizing, capped to the destination monitor work area (toolbar monitor, or notification-area monitor for tray invocation), 880/1080 of screen height and content height. Native controls and hidden-page presentation prevent repaint artifacts. The scrollbar is shown only when required. Settings draft changes are transactional except explicit filesystem actions. Keep schema 20 and optional `Appearance.AcrylicTint`, `Appearance.AcrylicBlur` and `Layout.MonitorDeviceId` backward-compatible. Orders are stored in `.desktopportals-order.txt` at portal root/category level. Preserve dot-prefixed resource folders and actual shortcut targets on archive operations.
 
 ## Custom icon libraries
 
