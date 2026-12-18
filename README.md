@@ -2,16 +2,16 @@
 
 DesktopPortals is a desktop launcher for Windows, written in AutoHotkey v2. It groups shortcuts into expandable categories (portals) on a configurable toolbar. Categories and their contents are stored in regular folders on disk.
 
-DesktopPortals v1.0.1 is a maintenance release targeting Windows 11 x64. It fixes shortcut launching compatibility with StartAllBack. It has been tested locally; compatibility with other Windows builds, GPUs and display configurations has not been comprehensively established.
+DesktopPortals v1.1.0 targets Windows 11 x64 and improves multi-monitor selection and Settings window placement. It includes the shortcut launching compatibility fix from v1.0.1. It has been tested locally; compatibility with other Windows builds, GPUs and display configurations has not been comprehensively established.
 
 ## Download
 
 | Package | Requirements | Start with |
 | --- | --- | --- |
-| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v1.0.1/DesktopPortals-v1.0.1-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
-| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v1.0.1/DesktopPortals-v1.0.1-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
+| [Portable EXE (x64)](https://github.com/Trial4life/DesktopPortals/releases/download/v1.1.0/DesktopPortals-v1.1.0-win-x64.zip) | Windows x64; no separate AutoHotkey installation | `DesktopPortals.exe` |
+| [Portable AHK (v2)](https://github.com/Trial4life/DesktopPortals/releases/download/v1.1.0/DesktopPortals-v1.1.0-ahk.zip) | [AutoHotkey v2 x64](https://www.autohotkey.com/) | `DesktopPortals.ahk` |
 
-[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v1.0.1) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v1.0.1/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
+[Release notes and all downloads](https://github.com/Trial4life/DesktopPortals/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/Trial4life/DesktopPortals/releases/download/v1.1.0/SHA256SUMS.txt) · [Other releases](https://github.com/Trial4life/DesktopPortals/releases)
 
 The EXE and native helper DLLs are unsigned and may trigger Windows SmartScreen or antivirus warnings. The AHK package contains readable scripts and uses the separately installed AutoHotkey interpreter. Verify the downloads if needed; do not disable system protections.
 
@@ -35,7 +35,7 @@ The EXE and native helper DLLs are unsigned and may trigger Windows SmartScreen 
 - Optional experimental Acrylic backdrop with no shadows or overlapping material surfaces, configurable colors, opacity, base tint, Gaussian blur strength and corner radius.
 - Drag and drop from Explorer, reordering and moving items between portals, and context menus.
 - Reveal from the screen edge, auto-hide, temporary foreground overlay, portal pinning and configurable global shortcuts.
-- Multi-monitor support with persistent monitor selection, automatic fallback and reconnection detection.
+- Multi-monitor support with physical or numeric monitor matching, automatic fallback and reconnection detection.
 - Local configuration, portable shortcut folders, settings import/export and shortcut backup/restore.
 
 ## Requirements

@@ -11,7 +11,7 @@ The provided Windows x64 executable contains AutoHotkey v2.0.31. The AutoHotkey 
 - Upstream license: https://raw.githubusercontent.com/AutoHotkey/AutoHotkey/v2.0.31/license.txt
 - Compiler: https://github.com/AutoHotkey/Ahk2Exe
 
-The corresponding DesktopPortals source is the `v1.0.1` tag of this repository. For the standalone binary, the same GitHub release must make the corresponding AutoHotkey runtime source available without charge (including any modifications and required build files/dependencies), in addition to the application source. The upstream source link identifies the expected unmodified base; it does not establish that the submitted runtime has no modifications. See `docs/BUILD.md` in the source repository and the release notes.
+The corresponding DesktopPortals source is the `v1.1.0` tag of this repository. For the standalone binary, the same GitHub release must make the corresponding AutoHotkey runtime source available without charge (including any modifications and required build files/dependencies), in addition to the application source. The upstream source link identifies the expected unmodified base; it does not establish that the submitted runtime has no modifications. See `docs/BUILD.md` in the source repository and the release notes.
 
 The separate AHK package does not distribute the runtime. Users obtain AutoHotkey independently from its official project.
 

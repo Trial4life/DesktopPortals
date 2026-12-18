@@ -1,4 +1,4 @@
-# Known issues — v1.0.1
+# Known issues — v1.1.0
 
 These are observations, not confirmed root causes. They do not prevent normal use on the locally tested setup. Report other configurations via GitHub Issues.
 

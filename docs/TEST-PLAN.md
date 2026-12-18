@@ -51,6 +51,14 @@ Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in i
 | Compatibility | Different Windows 11 builds/GPU/drivers, mixed DPI, scaling, virtual desktops, Explorer restart, high-refresh and 4K. Record untested combinations. |
 | Resource use | Repeated open/close, portal switches, rebuilds and display changes; monitor handles, memory, CPU and animation quality over time. |
 
+## Monitor matching and Settings placement (v1.1.0)
+
+- Verify physical matching remains the default for existing configurations.
+- Select Monitor number, save and restart; change the connected monitors and verify the selected ordinal is followed.
+- Disconnect the preferred monitor or make the ordinal unavailable; verify primary fallback without overwriting the preference, then reconnect.
+- Verify monitor labels refresh in Settings and test different DPI and work areas.
+- Open Settings from the toolbar, global shortcut and tray on different monitors; verify the destination follows the invoking UI and that an already open window retains its position.
+
 ## Shortcut launch compatibility (v1.0.1)
 
 - On a system with StartAllBack, launch a pinned application through a portal `.lnk` and verify that the application opens and remains pinned. Repeat with a manually created shortcut and another application.

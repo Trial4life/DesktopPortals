@@ -2,6 +2,19 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [1.1.0]
+
+### Added
+- Monitor matching by physical monitor (default) or monitor number in Settings → Layout. Number matching follows the selected enumeration position across changing monitor configurations.
+- Preserve the preferred monitor or number during temporary disconnection, with automatic primary-monitor fallback and recovery.
+
+### Changed
+- Open Settings on the effective toolbar monitor when invoked from the toolbar or global shortcut, and on the notification-area monitor when invoked from the tray.
+- Refresh monitor labels and availability dynamically in Settings.
+- Extend regression coverage for monitor selection and Settings placement.
+
+Desktop Acrylic remains optional and experimental. Includes the shortcut compatibility fix from v1.0.1.
+
 ## [1.0.1]
 
 ### Fixed
