@@ -51,6 +51,12 @@ Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in i
 | Compatibility | Different Windows 11 builds/GPU/drivers, mixed DPI, scaling, virtual desktops, Explorer restart, high-refresh and 4K. Record untested combinations. |
 | Resource use | Repeated open/close, portal switches, rebuilds and display changes; monitor handles, memory, CPU and animation quality over time. |
 
+## Shortcut launch compatibility (v1.0.1)
+
+- On a system with StartAllBack, launch a pinned application through a portal `.lnk` and verify that the application opens and remains pinned. Repeat with a manually created shortcut and another application.
+- Repeat on a system without the observed incompatibility. Verify `.url`, documents, folders and direct EXE launches remain unchanged.
+- Run all 21 regression suites and smoke-test both extracted portable editions.
+
 ## Release record
 
 Keep an actual record of pass/fail/not tested. For a stable release, known non-blocking issues may be documented; startup crashes, data loss, mouse blocking, broken persistence or repeatable significant regressions should block publication. Run source and any compiled distribution from a clean extracted package. Publish only tested artifacts from the same commit as the release tag.

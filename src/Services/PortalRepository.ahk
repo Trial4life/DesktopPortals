@@ -500,7 +500,12 @@
             throw Error("The item no longer exists.")
         ; ShellExecute opens the actual shortcut, preserving its arguments and working directory.
         ; Do not use cmd.exe, interpolate shell commands or resolve shortcut targets manually.
-        result := DllCall("Shell32\ShellExecuteW", "Ptr", 0, "Str", "open", "Str", path,
+        ; Let the Shell choose its default verb for .lnk files.
+        ; An explicit "open" can invoke StartAllBack's unpin path instead of launching.
+        SplitPath(path,,, &ext)
+        isLink := !DirExist(path) && ext = "lnk"
+        result := DllCall("Shell32\ShellExecuteW", "Ptr", 0,
+            isLink ? "Ptr" : "Str", isLink ? 0 : "open", "Str", path,
             "Ptr", 0, "Ptr", 0, "Int", 1, "Ptr")
         if result <= 32
             throw Error("Windows could not open the item (ShellExecute " result ").")

@@ -2,6 +2,12 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [1.0.1]
+
+### Fixed
+- Launch Windows `.lnk` shortcuts using the default Shell verb instead of explicitly requesting `open`, preventing unintended removal of pinned Start menu items on the tested StartAllBack configuration. Other file types retain their existing launch behavior.
+- Add an automated shortcut-launch regression test.
+
 ## [1.0.0] — First stable release
 
 - Promote the beta.3 feature set to the first stable release following local regression testing and everyday use.

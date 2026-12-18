@@ -28,6 +28,31 @@ try {
     Assert(repo.AddFiles("Work",[source]).Length=0,"drop creates shortcut")
     Assert(FileExist(source) && FileExist(repo.root "\Work\source.txt.lnk"),"original remains; shortcut exists")
     Assert(repo.AddFiles("Work",[source]).Length=0 && FileExist(repo.root "\Work\source.txt (2).lnk"),"duplicate name does not overwrite")
+    ; Exercise the real .lnk launch without changing the user's Start menu.
+    ; The child must receive the original arguments and shortcut working directory.
+    launchDir := root "\Launch working dir"
+    DirCreate(launchDir)
+    worker := root "\Launch worker.ahk"
+    marker := root "\launched.txt"
+    inputLink := root "\Launch probe.LNK"
+    FileAppend('#Requires AutoHotkey v2.0`n'
+        . 'if A_Args.Length != 1`n    ExitApp(1)`n'
+        . 'FileAppend(A_Args[1] . "``n" . A_InitialWorkingDir, A_ScriptDir "\launch.tmp", "UTF-8-RAW")`n'
+        . 'FileMove(A_ScriptDir "\launch.tmp", A_ScriptDir "\launched.txt")`n'
+        . 'ExitApp(0)`n', worker, "UTF-8-RAW")
+    FileCreateShortcut(A_AhkPath, inputLink, launchDir, '"' worker '" "argument with spaces"')
+    Assert(repo.AddFiles("Other", [inputLink]).Length = 0, "launch test shortcut imported")
+    importedLink := repo.root "\Other\Launch probe.LNK"
+    Assert(FileExist(importedLink), "launch test shortcut exists")
+    repo.Launch(importedLink)
+    deadline := A_TickCount + 10000
+    while !FileExist(marker) && A_TickCount < deadline
+        Sleep(25)
+    Assert(FileExist(marker), "imported shortcut launches its target")
+    Assert(StrCompare(FileRead(marker, "UTF-8"), "argument with spaces" . "`n" . launchDir, false) = 0,
+        "shortcut arguments and working directory preserved")
+    Assert(FileExist(inputLink) && FileExist(importedLink), "both shortcut files remain")
+    FileDelete(importedLink)
     names := repo.Ordered([])
     Assert(names.Length = 4 && names[1] = "Browsers" && names[4] = "Work", "default alphabetical order")
     ordered := repo.Ordered(["Work", "missing", "work", "Browsers"])
