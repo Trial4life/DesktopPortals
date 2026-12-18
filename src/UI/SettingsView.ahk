@@ -13,6 +13,8 @@
             this.gui.OnEvent("Close",(*)=>this.Close())
             this.gui.OnEvent("Escape",(*)=>this.Close())
             this.shell.Show()
+            this.monitorTimerFn := ObjBindMethod(this,"RefreshNumberChoices")
+            SetTimer(this.monitorTimerFn,2000)
         } catch as err {
             this.Close()
             throw err
@@ -121,8 +123,18 @@
         }
     }
     LoadMonitorChoices(s) {
-        this.monitorSnapshot := MonitorIdentity.Capture(true)
-        model := MonitorIdentity.Choices(this.monitorSnapshot,s.monitorIndex,s.monitorId)
+        this.SetMonitorMode(s.monitorByNumber)
+        this.ShowMonitorChoices(MonitorIdentity.Capture(true),s.monitorIndex,s.monitorId)
+    }
+    SetMonitorMode(byNumber) {
+        if byNumber
+            this.monitorByNumber.Value := 1
+        else
+            this.monitorPhysical.Value := 1
+    }
+    ShowMonitorChoices(snapshot,index,id) {
+        this.monitorSnapshot := snapshot
+        model := MonitorIdentity.Choices(snapshot,index,id,this.monitorByNumber.Value)
         this.monitorChoices := model.choices
         this.monitorField.Delete()
         this.monitorField.Add(model.labels)
@@ -130,6 +142,33 @@
         try this.FitMonitorDropdown(model.labels)
         this.monitorField.Choose(model.selected)
         this.monitorField.Enabled := model.choices.Length>1
+    }
+    ChangeMonitorMode() {
+        choice := this.monitorChoices[this.monitorField.Value]
+        try {
+            snapshot := MonitorIdentity.Capture(true)
+            ; Switching to physical mode binds the currently selected ordinal,
+            ; not an old physical identity or the temporary primary fallback.
+            id := this.monitorByNumber.Value ? "" : MonitorIdentity.BindLegacy(snapshot,choice.index)
+            this.ShowMonitorChoices(snapshot,choice.index,id)
+        } catch as err {
+            this.SetMonitorMode(!this.monitorByNumber.Value)
+            MsgBox(err.Message,"DesktopPortals — Settings","Icon!")
+        }
+    }
+    RefreshNumberChoices() {
+        if !this.monitorByNumber.Value || !this.monitorField.Value
+            return
+        ; Do not reset the native popup while the user is choosing an item.
+        if DllCall("User32\SendMessageW","Ptr",this.monitorField.Hwnd,"UInt",0x157,"Ptr",0,"Ptr",0,"Ptr")
+            return
+        try {
+            snapshot := MonitorIdentity.Capture()
+            if snapshot.signature!=this.monitorSnapshot.signature {
+                index := this.monitorChoices[this.monitorField.Value].index
+                this.ShowMonitorChoices(MonitorIdentity.Capture(true),index,"")
+            }
+        }
     }
     FitMonitorDropdown(labels) {
         hwnd := this.monitorField.Hwnd
@@ -158,7 +197,7 @@
         }
     }
     CollectMonitorChoice() {
-        return MonitorIdentity.Collect(this.monitorChoices[this.monitorField.Value],this.monitorSnapshot,MonitorIdentity.Capture())
+        return MonitorIdentity.Collect(this.monitorChoices[this.monitorField.Value],this.monitorSnapshot,MonitorIdentity.Capture(),this.monitorByNumber.Value)
     }
     LoadDraft(s) {
         ; Update controls only, not the live store or Windows startup shortcut.
@@ -460,7 +499,7 @@
             itemView:this.itemViewField.Value=2?"List":"Grid",columns:Max(1,Min(8,Integer(this.columns.Value))),layoutMode:this.layoutMode.Value=1?"Vertical":"Horizontal",verticalColumns:Max(1,Min(8,Integer(this.verticalColumns.Value))),verticalRows:Max(1,Min(30,Integer(this.verticalRows.Value))),animationMs:Max(0,Min(600,Integer(this.animationMs.Value))),animatePortalClosing:this.animatePortalClosing.Value,hoverMs:Max(0,Min(1000,Integer(this.hover.Value))),
             closeMs:Max(100,Min(2000,Integer(this.closeField.Value))),overlayKey:Trim(this.overlay.Value),settingsKey:Trim(this.settings.Value),visibilityKey:Trim(this.visibilityKeyField.Value),hideAfterLaunch:this.hideAfterLaunch.Value,autoHideToolbar:this.autoHideToolbar.Value,autoHideMs:Max(100,Min(300000,Integer(this.autoHideMs.Value))),revealMethod:this.revealMethods[this.revealMethodField.Value],revealScope:this.revealScopeField.Value=2?"ToolbarWidth":"ScreenEdge",
             showLabels:this.labels.Value,iconSize:Integer(this.iconSize.Text),opacity:this.opacity.Value,acrylic:this.acrylic.Value,acrylicShadow:this.acrylicShadow.Value,acrylicTint:this.TintDraftValue(),acrylicBlur:SettingsStore.NormalizeBlur(this.blur.Value),textColor:textColor,backdropHint:this.backdropHint.Text,headerHeight:Max(24,Min(64,Integer(this.headerHeight.Value))),
-            border:this.border.Value,rounded:this.rounded.Value,radius:Max(0,Min(20,Integer(this.radius.Value))),separators:this.separators.Value,color:color,snap:this.snap.Value,monitorIndex:monitor.index,monitorId:monitor.id,alignment:this.alignment.Text,
+            border:this.border.Value,rounded:this.rounded.Value,radius:Max(0,Min(20,Integer(this.radius.Value))),separators:this.separators.Value,color:color,snap:this.snap.Value,monitorIndex:monitor.index,monitorId:monitor.id,monitorByNumber:this.monitorByNumber.Value,alignment:this.alignment.Text,
             offsetX:Max(-10000,Min(10000,Integer(this.offsetX.Value))),offsetY:Max(0,Min(10000,Integer(this.offsetY.Value)))}
         return cfg
     }
@@ -482,6 +521,8 @@
         if this.HasOwnProp("closing") && this.closing
             return
         this.closing := true
+        if this.HasOwnProp("monitorTimerFn")
+            SetTimer(this.monitorTimerFn,0)
         if this.HasOwnProp("renameTimerFn")
             SetTimer(this.renameTimerFn,0)
         if this.HasOwnProp("renameKeyFn")

@@ -24,7 +24,7 @@ Acrylic is opt-in. Composition uses a persistent monitor-sized HWND clipped to t
 
 ## Lifecycle and displays
 
-Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel. Retain the full portal-opening animation on switches; do not inherit panel height to skip transitions. The two-second watcher resolves monitor topology and waits for two stable snapshots; rebuild defers during sensitive interactions. `Layout.MonitorDeviceId` is the preferred Windows interface, not a serial number. `MonitorIndex` is a compatibility fallback, not the physical identity. Missing preferred monitors must not overwrite the saved preference.
+Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel. Retain the full portal-opening animation on switches; do not inherit panel height to skip transitions. The two-second watcher resolves monitor topology and waits for two stable snapshots; rebuild defers during sensitive interactions. `Layout.MonitorDeviceId` is the preferred Windows interface, not a serial number. `MonitorIndex` is a compatibility fallback, not the physical identity. With optional `Layout.FollowMonitorNumber=1`, resolution and Settings drafts use the ordinal instead of the device interface. The Settings watcher refreshes number-mode labels without changing the draft ordinal. Missing preferred monitors must not overwrite the saved preference.
 
 ## Settings and persistence
 

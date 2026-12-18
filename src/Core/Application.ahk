@@ -91,7 +91,7 @@
         }
         this.settings.order := this.repo.CategoryOrder(this.settings.order)
         this.names := this.repo.Ordered(this.settings.order)
-        this.settings.activeMonitorIndex := snapshot ? MonitorIdentity.Resolve(snapshot,this.settings.monitorIndex,this.settings.monitorId) : 0
+        this.settings.activeMonitorIndex := snapshot ? MonitorIdentity.Resolve(snapshot,this.settings.monitorIndex,this.settings.monitorId,this.settings.monitorByNumber) : 0
         this.toolbar := ToolbarView(this.settings,this.names,this.contextFn,ObjBindMethod(this,"DropOnToolbar"),!this.IsHidden())
         ; A new monitor/toolbar geometry cannot inherit a previous held gesture.
         this.heldRevealGesture.Reset()
@@ -117,7 +117,7 @@
         if snapshot {
             this.monitorTopology := snapshot.signature, this.pendingMonitorTopology := ""
             if this.monitorTraceEnabled {
-                preferred := this.settings.monitorId!="" ? this.settings.monitorId : "legacy-index-only"
+                preferred := this.settings.monitorByNumber ? "number" : this.settings.monitorId!="" ? this.settings.monitorId : "legacy-index-only"
                 active := this.settings.activeMonitorIndex
                 this.MonitorTrace("preferred=" preferred " savedIndex=" this.settings.monitorIndex " activeIndex=" active " activeId=" snapshot.rows[active].id " topology=" snapshot.signature)
             }

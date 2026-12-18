@@ -58,6 +58,7 @@
         if !SettingsStore.HoldKeyVK(this.holdRevealKey)
             this.holdRevealKey := ""
         this.monitorIndex := this.Number("Layout", "MonitorIndex", 1, 1, 64)
+        this.monitorByNumber := this.Number("Layout","FollowMonitorNumber",0,0,1)
         this.monitorId := this.Read("Layout","MonitorDeviceId","")
         if !MonitorIdentity.ValidId(this.monitorId)
             this.monitorId := ""
@@ -129,7 +130,7 @@
         ; Views and reveal gestures use the same runtime selection. Clamp only
         ; against a transient topology change before the watcher rebuilds.
         count := MonitorGetCount()
-        index := this.activeMonitorIndex ? this.activeMonitorIndex : (this.monitorId!="" ? MonitorGetPrimary() : this.monitorIndex)
+        index := this.activeMonitorIndex ? this.activeMonitorIndex : (!this.monitorByNumber && this.monitorId!="" ? MonitorGetPrimary() : this.monitorIndex)
         return index>=1 && index<=count ? index : MonitorGetPrimary()
     }
     Number(section, key, fallback, low, high) {
@@ -148,7 +149,7 @@
         text .= "`r`nCloseMs=" this.closeMs "`r`nAnimationMs=" this.animationMs "`r`nAnimatePortalClosing=" this.animatePortalClosing "`r`nHideAfterLaunch=" this.hideAfterLaunch "`r`nAutoHideToolbar=" this.autoHideToolbar "`r`nAutoHideMs=" this.autoHideMs "`r`nRevealMethod=" this.revealMethod "`r`nRevealScope=" this.revealScope "`r`n[Hotkeys]`r`nOverlay=" this.overlayKey
         text .= "`r`nSettings=" this.settingsKey "`r`nVisibility=" this.visibilityKey "`r`nHoldReveal=" this.holdRevealKey "`r`n[Layout]`r`nLocked=" this.locked
         text .= "`r`nPanelLayout=" this.layoutMode "`r`nVerticalColumns=" this.verticalColumns "`r`nVerticalRows=" this.verticalRows "`r`nItemView=" this.itemView "`r`nGridCellWidth=" this.gridCellWidth "`r`nListWidth=" this.listWidth "`r`nListRows=" this.listRows "`r`nListIconSize=" this.listIconSize
-        text .= "`r`nSnapTop=" this.snap "`r`nMonitorIndex=" this.monitorIndex "`r`nMonitorDeviceId=" this.monitorId "`r`nAlignment=" this.alignment "`r`nOffsetX=" this.offsetX "`r`nOffsetY=" this.offsetY
+        text .= "`r`nSnapTop=" this.snap "`r`nMonitorIndex=" this.monitorIndex "`r`nFollowMonitorNumber=" this.monitorByNumber "`r`nMonitorDeviceId=" this.monitorId "`r`nAlignment=" this.alignment "`r`nOffsetX=" this.offsetX "`r`nOffsetY=" this.offsetY
         text .= "`r`nCount=" this.order.Length "`r`n"
         for i, name in this.order
             text .= "Item" i "=" name "`r`n"

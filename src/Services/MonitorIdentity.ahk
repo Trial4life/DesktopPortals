@@ -111,8 +111,8 @@ class MonitorIdentity {
         }
         return found
     }
-    static Resolve(snapshot,index,id) {
-        if id!="" {
+    static Resolve(snapshot,index,id,byNumber := false) {
+        if !byNumber && id!="" {
             match := this.Match(snapshot,id)
             return match ? match : snapshot.primary
         }
@@ -124,13 +124,15 @@ class MonitorIdentity {
         id := snapshot.rows[index].id
         return this.Match(snapshot,id)=index ? id : ""
     }
-    static Choices(snapshot,index,id) {
+    static Choices(snapshot,index,id,byNumber := false) {
+        if byNumber
+            id := ""
         choices := [], labels := [], selected := 0
         match := id!="" ? this.Match(snapshot,id) : (index<=snapshot.rows.Length && index>=1 ? index : 0)
         for row in snapshot.rows {
             ; An ambiguous ID must not be stored for an explicit new choice.
             key := this.Match(snapshot,row.id)=row.index ? row.id : ""
-            choices.Push({index:row.index,id:key,offline:false})
+            choices.Push({index:row.index,id:byNumber ? "" : key,offline:false})
             label := "Monitor " row.index
             if row.label!=""
                 label .= " - " row.label
@@ -140,12 +142,14 @@ class MonitorIdentity {
         }
         if !selected {
             choices.Push({index:index,id:id,offline:true})
-            labels.Push("Preferred display (unavailable)")
+            labels.Push(byNumber ? "Monitor " index " (unavailable)" : "Preferred display (unavailable)")
             selected := choices.Length
         }
         return {choices:choices,labels:labels,selected:selected}
     }
-    static Collect(choice,oldSnapshot,current) {
+    static Collect(choice,oldSnapshot,current,byNumber := false) {
+        if byNumber
+            return {index:choice.index,id:""}
         if choice.id!="" {
             match := this.Match(current,choice.id)
             return {index:match ? match : choice.index,id:choice.id}
