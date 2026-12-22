@@ -1,6 +1,10 @@
-# Known issues — v1.1.0
+# Known issues — v1.1.1
 
 These are observations, not confirmed root causes. They do not prevent normal use on the locally tested setup. Report other configurations via GitHub Issues.
+
+## Startup preparation
+
+- All portal first-page views are prepared synchronously at startup. Large collections, slow storage or unavailable network targets may increase startup time; there is no fixed time or portal-count limit. Failed preloads can be retried on demand.
 
 ## Acrylic backdrop refresh and brightness transitions
 

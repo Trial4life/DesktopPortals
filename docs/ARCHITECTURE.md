@@ -26,6 +26,10 @@ Acrylic is opt-in. Composition uses a persistent monitor-sized HWND clipped to t
 
 Desktop, overlay and hidden/idle states coordinate the toolbar and visible panel. Retain the full portal-opening animation on switches; do not inherit panel height to skip transitions. The two-second watcher resolves monitor topology and waits for two stable snapshots; rebuild defers during sensitive interactions. `Layout.MonitorDeviceId` is the preferred Windows interface, not a serial number. `MonitorIndex` is a compatibility fallback, not the physical identity. With optional `Layout.FollowMonitorNumber=1`, resolution and Settings drafts use the ordinal instead of the device interface. The Settings watcher refreshes number-mode labels without changing the draft ordinal. Missing preferred monitors must not overwrite the saved preference.
 
+## Startup portal cache
+
+After the initial toolbar build, `Application.PreloadStartup()` prepares hidden first-page portal views through `EnsurePanel()` before interaction timers start. All portals are attempted without a fixed count or time limit. Views and repository signatures use the existing in-memory cache; failures are isolated per portal and on-demand opening remains available. Refresh and rebuild invalidate cached views through the existing lifecycle. Startup preparation does not count as user idle time. No persistent icon cache or new settings are introduced.
+
 ## Settings and persistence
 
 Settings uses a fixed logical width and vertical resizing, capped to the destination monitor work area (toolbar monitor, or notification-area monitor for tray invocation), 880/1080 of screen height and content height. Native controls and hidden-page presentation prevent repaint artifacts. The scrollbar is shown only when required. Settings draft changes are transactional except explicit filesystem actions. Keep schema 20 and optional `Appearance.AcrylicTint`, `Appearance.AcrylicBlur` and `Layout.MonitorDeviceId` backward-compatible. Orders are stored in `.desktopportals-order.txt` at portal root/category level. Preserve dot-prefixed resource folders and actual shortcut targets on archive operations.

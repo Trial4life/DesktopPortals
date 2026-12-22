@@ -2,6 +2,13 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [1.1.1]
+
+### Changed
+- Preload the first-page views of all portals at startup using the existing in-memory cache, reducing first-open latency, especially on slower storage.
+- Preserve on-demand loading for failed preloads and invalidated views. Startup may take longer with large portal collections or slow Shell icon resolution.
+- Extend interaction regression coverage for hidden preloaded views, cache reuse and refresh invalidation.
+
 ## [1.1.0]
 
 ### Added

@@ -51,6 +51,13 @@ Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in i
 | Compatibility | Different Windows 11 builds/GPU/drivers, mixed DPI, scaling, virtual desktops, Explorer restart, high-refresh and 4K. Record untested combinations. |
 | Resource use | Repeated open/close, portal switches, rebuilds and display changes; monitor handles, memory, CPU and animation quality over time. |
 
+## Startup portal preload (v1.1.1)
+
+- Start with an empty collection and with multiple populated portals, including a large collection. Verify the toolbar starts normally and no portal opens or highlights itself during preparation.
+- Compare startup and first-open responsiveness with v1.1.0, preferably after a cold Windows boot on slower storage. Repeat with Acrylic on and off, Grid/List layouts and paginated portals.
+- Refresh, edit portal contents, change settings and monitor topology; verify subsequent openings show current contents and correct geometry.
+- Monitor memory and GDI/USER handles across repeated refreshes and rebuilds. Run all 21 suites, including InteractionTests, and smoke-test both extracted portable editions.
+
 ## Monitor matching and Settings placement (v1.1.0)
 
 - Verify physical matching remains the default for existing configurations.
