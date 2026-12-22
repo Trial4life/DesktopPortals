@@ -42,6 +42,9 @@
         ; different physical display if the original was unplugged at upgrade.
         ; Settings > Layout > Save explicitly captures the current choice.
         this.Build()
+        this.PreloadStartup()
+        ; Startup preparation must not count as user idle time.
+        this.lastInteraction := A_TickCount
         this.hotkeys := HotkeyManager(A_ScriptHwnd, ObjBindMethod(this,"OnHotkey"))
         for id, key in Map(1,this.settings.overlayKey,2,this.settings.settingsKey,3,this.settings.visibilityKey) {
             try this.hotkeys.Register(id,key)
@@ -935,15 +938,34 @@
             this.Place()
         }
     }
+    ; Startup and on-demand opening share the existing view cache.
+    EnsurePanel(index) {
+        name := this.names[index]
+        if !this.cache.Has(name) {
+            view := PortalView(this.settings,this.toolbar.tabs[index],this.toolbar,this.repo.Items(name),this.launchFn,this.contextFn,ObjBindMethod(this,"DropOnPanel",name))
+            try signature := this.repo.Signature(name)
+            catch as err {
+                view.Destroy()
+                throw err
+            }
+            this.cache[name] := view, this.signatures[name] := signature
+        }
+        return this.cache[name]
+    }
+    PreloadStartup() {
+        ; Prepare hidden first-page views once, before interaction timers.
+        for index,name in this.names {
+            ; A failed preload must not abort startup or prevent other views
+            ; from being prepared. The failed portal can still open on demand.
+            try this.EnsurePanel(index)
+            catch
+                continue
+        }
+    }
     OpenPanel(index, animate := true, preserveDrag := false) {
         if index < 1 || index > this.names.Length
             return
-        name := this.names[index]
-        if !this.cache.Has(name) {
-            this.cache[name] := PortalView(this.settings,this.toolbar.tabs[index],this.toolbar,this.repo.Items(name),this.launchFn,this.contextFn,ObjBindMethod(this,"DropOnPanel",name))
-            this.signatures[name] := this.repo.Signature(name)
-        }
-        next := this.cache[name], previous := this.panel
+        next := this.EnsurePanel(index), previous := this.panel
         now := A_TickCount
         ; One departing panel at most. A rapid third choice never queues.
         ; Re-selecting the departing panel reverses its current crop.

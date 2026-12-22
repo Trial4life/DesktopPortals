@@ -75,6 +75,31 @@ try {
     FileAppend("sample",root "\Portals\Alpha\DesktopPortals (3).txt")
     app.settings.layoutMode := "Vertical", app.settings.verticalColumns := 2
     app.Build()
+    ; Startup preloading uses the same hidden cache as on-demand opening.
+    Assert(app.cache.Count=0 && app.signatures.Count=0,"fresh build stays lazy")
+    app.PreloadStartup()
+    Assert(app.cache.Count=2 && app.signatures.Count=2 && app.cache.Has("Alpha") && app.cache.Has("Beta"),"preload prepares all portals")
+    warm := app.cache["Alpha"]
+    Assert(warm.pages.Has(1) && warm.pages[1].Length=3,"preload prepares first-page tiles")
+    Assert(!app.panel && !app.openIndex && !app.toolbar.active && !app.toolbar.join && !app.outgoing && !DllCall("User32\IsWindowVisible","Ptr",warm.gui.Hwnd,"Int"),"preload does not open or highlight a panel")
+    Assert(app.signatures["Alpha"]=app.repo.Signature("Alpha"),"preload establishes watcher signature")
+    app.OpenPanel(1,false)
+    Assert(app.panel=warm,"first open reuses preloaded view")
+    betaWarm := app.cache["Beta"]
+    app.PreloadStartup()
+    Assert(app.cache["Alpha"]=warm && app.cache["Beta"]=betaWarm,"repeated preload reuses cached views")
+    app.OpenPanel(2,false)
+    Assert(app.cache.Count=2 && app.panel=betaWarm,"second portal reuses preloaded view")
+    app.ClosePanel()
+    app.Refresh()
+    Assert(warm.disposed && app.cache.Count=0 && app.signatures.Count=0,"refresh destroys preloaded views and signatures")
+    app.OpenPanel(2,false)
+    Assert(app.cache.Count=1 && app.panel=app.cache["Beta"],"unprepared portal opens lazily after refresh")
+    app.ClosePanel()
+    app.PreloadStartup()
+    Assert(app.cache.Count=2 && app.signatures.Count=2 && !app.panel,"preload fills remaining cache")
+    for name,view in app.cache
+        Assert(view.pages.Has(1) && !DllCall("User32\IsWindowVisible","Ptr",view.gui.Hwnd,"Int"),"preloaded views remain hidden")
     app.OpenPanel(1,false)
     panel := app.panel, tab := app.toolbar.tabs[1]
     Assert(panel.width=tab.w && panel.x=app.toolbar.x+tab.leftEdge,"fixed panel matches active tab")
@@ -370,4 +395,4 @@ try {
     LayeredCanvas.Stop()
     DirDelete(root,true)
 }
-DPTestComplete("PASS: real panel geometry, shared Z-order, pin visibility, and native slide smoke checks.","DesktopPortals tests")
+DPTestComplete("PASS: startup preload, real panel geometry, shared Z-order, pin visibility, and native slide smoke checks.","DesktopPortals tests")
