@@ -1,6 +1,6 @@
 # Architecture
 
-DesktopPortals is a local, AutoHotkey v2 x64 application. The Windows Shell resolves and launches items; the app does not replace or inject into Explorer. Keep native integration separate from filesystem, rendering, configuration and UI responsibilities.
+DesktopPortals is a local, AutoHotkey v2 x64 application. The Windows Shell resolves and launches items; the app does not replace or inject into Explorer. Keep native integration separate from filesystem, rendering, configuration and UI responsibilities. On x64, shortcut launches request asynchronous dispatch through `ShellExecuteExW` with `SEE_MASK_ASYNCOK` and a NULL verb. Windows may still execute synchronously; other items retain the existing `ShellExecuteW` path. The original shortcut is passed to the Shell without resolving its target manually.
 
 | Module | Responsibility |
 | --- | --- |

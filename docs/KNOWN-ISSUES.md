@@ -1,6 +1,11 @@
-# Known issues — v1.1.1
+# Known issues — v1.1.2
 
 These are observations, not confirmed root causes. They do not prevent normal use on the locally tested setup. Report other configurations via GitHub Issues.
+
+## Shortcut launch responsiveness
+
+- Windows may ignore the asynchronous execution request for `.lnk` shortcuts. Slow Shell handlers can still block the UI; application startup time is controlled by Windows and the target application.
+- Errors occurring after Windows accepts an asynchronous request may not be reported directly by DesktopPortals.
 
 ## Startup preparation
 

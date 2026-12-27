@@ -2,6 +2,11 @@
 
 All notable changes to public DesktopPortals releases are documented here. Private alpha development predates this changelog.
 
+## [1.1.2]
+
+### Fixed
+- Request asynchronous execution of Windows `.lnk` shortcuts to reduce UI blocking and delayed portal closure, especially on the first launch. Preserve the default Shell verb for StartAllBack compatibility. Other file types retain their existing launch behavior.
+
 ## [1.1.1]
 
 ### Changed

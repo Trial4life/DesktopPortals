@@ -51,6 +51,12 @@ Double-click `tests/Run-Tests.cmd` to run the following suites sequentially in i
 | Compatibility | Different Windows 11 builds/GPU/drivers, mixed DPI, scaling, virtual desktops, Explorer restart, high-refresh and 4K. Record untested combinations. |
 | Resource use | Repeated open/close, portal switches, rebuilds and display changes; monitor handles, memory, CPU and animation quality over time. |
 
+## Asynchronous shortcut launch (v1.1.2)
+
+- After restarting DesktopPortals, and after a cold Windows boot, launch a shortcut with Hide after launch on and off. Verify prompt portal closure, smooth animation and correct target activation; repeat with pinned portals and Acrylic on/off.
+- Verify shortcut arguments and working directories, immediate launch error handling, and no duplicate launches. Repeat the StartAllBack compatibility checks below and verify non-shortcut launches remain unchanged.
+- Run all 21 suites and smoke-test both extracted portable editions.
+
 ## Startup portal preload (v1.1.1)
 
 - Start with an empty collection and with multiple populated portals, including a large collection. Verify the toolbar starts normally and no portal opens or highlights itself during preparation.
