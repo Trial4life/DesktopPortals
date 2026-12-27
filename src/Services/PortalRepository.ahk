@@ -504,6 +504,21 @@
         ; An explicit "open" can invoke StartAllBack's unpin path instead of launching.
         SplitPath(path,,, &ext)
         isLink := !DirExist(path) && ext = "lnk"
+        if isLink && A_PtrSize=8 {
+            ; Let Windows dispatch the shortcut without holding up the UI
+            ; when supported. Keep lpVerb NULL for StartAllBack compatibility.
+            ; SHELLEXECUTEINFOW (x64), zeroed except for these four fields.
+            info := Buffer(112,0)
+            NumPut("UInt",info.Size,"UInt",0x00100000,info,0) ; SEE_MASK_ASYNCOK
+            NumPut("Ptr",StrPtr(path),info,24) ; lpFile
+            NumPut("Int",1,info,48) ; nShow = SW_SHOWNORMAL
+            ; Never retry the same launch automatically.
+            if !DllCall("Shell32\ShellExecuteExW","Ptr",info,"Int") {
+                code := A_LastError
+                throw Error("Windows could not open the shortcut (Win32 " code ").")
+            }
+            return
+        }
         result := DllCall("Shell32\ShellExecuteW", "Ptr", 0,
             isLink ? "Ptr" : "Str", isLink ? 0 : "open", "Str", path,
             "Ptr", 0, "Ptr", 0, "Int", 1, "Ptr")
